@@ -238,12 +238,12 @@ async function voice(clip, text) { pop.mood = "speaking"; if (!await speak(clip,
 async function call(id) {
   const mine = ++turn, on = () => mine === turn, job = JOBS[id]; hush(); dismiss();
   all(".try").forEach(b => b.setAttribute("aria-pressed", b.dataset.say === id));
-  if (id === "about") { why("She heard her name, but you were talking about her, not to her. So she stays out of it."); return; }
+  if (id === "about") { why("She heard her name, but you were talking about her, not to her. So she stays quiet."); return; }
   if (locked) {
     why("Listening…"); await wait(650); if (!on()) return; lit(true); await wait(420); if (!on()) return;
     const text = job.free ? job.says : "Your laptop is locked. Unlock it, and I'll do that.";
     toast.children[1].textContent = text; toast.classList.add("on"); if (!job.free) waiting = id;
-    why(job.free ? "The screen lit up and she answered. You never touched it." : "She won't open or change anything while it's locked. Unlock it and watch.");
+    why(job.free ? "The screen lit up and she answered. You didn't touch the laptop." : "She won't open or change anything while it's locked. Unlock it and watch.");
     await voice(job.free ? job.clip : "locked", text); if (!on()) return; await wait(job.free ? 1800 : 6000); if (!on()) return; toast.classList.remove("on"); await wait(900); if (on() && locked) { lit(false); } return;
   }
   run(id, mine);
@@ -263,7 +263,7 @@ $("lock").onclick = () => {
   locked = !locked; const mine = ++turn; hush(); dismiss(); screen_.dataset.lock = locked ? "yes" : "no"; lit(!locked); $("lock").textContent = locked ? "Unlock the laptop" : "Lock the laptop";
   all(".try").forEach(b => b.setAttribute("aria-pressed", "false"));
   if (!locked && waiting) { const id = waiting; waiting = null; why("Welcome back. She remembered what you asked."); wait(900).then(() => mine === turn && run(id, mine)); }
-  else { waiting = null; why(locked ? "The laptop is locked and the screen is off." : "Unlocked. Now she can show herself."); }
+  else { waiting = null; why(locked ? "The laptop is locked and the screen is off." : "Unlocked. Now her pop-up can appear."); }
 };
 function mute(on) { speech.muted = on; if (on) hush(); $("mute").textContent = on ? "Turn her sound on" : "Turn her sound off"; }
 $("mute").onclick = () => mute(!speech.muted);
@@ -292,7 +292,7 @@ function fray(time, dt) {
 
 /* ---------- voices ---------- */
 const singer = new Small($("singer")), names = document.querySelector(".names");
-for (const [name, like] of [["Clay", "Bright and lively"], ["Gold", "Clear and warm"], ["Cotton", "Soft, expressive"], ["Indigo", "Smooth, friendly"], ["Amber", "Low and calm"], ["Heart", "The most natural"], ["Bella", "Full. Andrew's pick"], ["Emma", "British"], ["Classic", "Her flat first voice"]]) {
+for (const [name, like] of [["Clay", "Bright and lively"], ["Gold", "Clear and warm"], ["Cotton", "Soft, expressive"], ["Indigo", "Smooth, friendly"], ["Amber", "Low and calm"], ["Heart", "The most natural"], ["Bella", "Rich. Andrew's pick"], ["Emma", "British"], ["Classic", "Her flat first voice"]]) {
   const b = document.createElement("button"), big = document.createElement("b"), small = document.createElement("small"); b.type = "button"; b.setAttribute("aria-pressed", "false"); big.textContent = name; small.textContent = like; b.append(big, small); names.append(b);
   b.onclick = async () => { const on = b.getAttribute("aria-pressed") === "true"; [...names.children].forEach(x => x.setAttribute("aria-pressed", "false")); if (on) { hush(); return; }
     if (speech.muted) mute(false); b.setAttribute("aria-pressed", "true"); await speak(name.toLowerCase(), "singer"); if (speech.who !== "singer" || !speech.audio) b.setAttribute("aria-pressed", "false"); };

@@ -22,7 +22,7 @@ I wrote down what I wanted by complaining about whatever was in front of me. It 
 2. **She works when the laptop is locked,** unless I ask for something private.
 3. **She finishes the job.** "Send Mike a message that I'll meet him in five" is one request, not five clicks.
 4. **She stays until I let her go,** and if I call her back she picks up where we stopped.
-5. **She is mine.** Her own name, face and voice. And if somebody asks who made her, she had better know the answer.
+5. **She has her own character.** Her own name, face and voice. And if somebody asks who made her, she had better know the answer.
 
 The machine set the limits: a Dell Latitude 7440, 16 GB of memory, no graphics card worth mentioning. Whatever I built had to run beside Chrome.
 
