@@ -32,7 +32,7 @@ I liked Cortana. Microsoft stopped making her. Copilot annoyed me. I had been pl
 | Live conversation (optional) | Gemini 4 Live | Google |
 | Thinking without internet | Qwen2.5 3B through Ollama | On the laptop |
 
-About 7,500 lines of Python and HTML, 44 actions the AI may choose from, and 221 tests.
+About 7,700 lines of Python and HTML, 47 actions the AI may choose from, and 226 tests.
 
 ## Try her on your laptop
 

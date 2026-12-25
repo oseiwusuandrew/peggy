@@ -20,6 +20,7 @@ KINDS = {"ButtonControl": "button", "EditControl": "field", "HyperlinkControl": 
          "CheckBoxControl": "checkbox", "ComboBoxControl": "list box", "ListItemControl": "item",
          "MenuItemControl": "menu", "TabItemControl": "tab", "RadioButtonControl": "option",
          "TreeItemControl": "item", "DocumentControl": "text area", "SplitButtonControl": "button"}
+REPLACE = re.compile(r"\bsearch|\bfind\b|address and|address bar|\burl\b|start a new chat", re.I)   # type over what is there
 SKIP = r"(?i)^\s*skip(?: ?ads?)?\s*$"         # not "Skip navigation"
 BROWSER = re.compile(r"(?:Google Chrome|Microsoft\W*Edge|Mozilla Firefox|Brave|Opera)(?: \(.*\))?$|(?:Google Chrome|Microsoft\W*Edge)\b.*$")
 KEYS = {"enter": "{Enter}", "escape": "{Esc}", "esc": "{Esc}", "tab": "{Tab}", "up": "{Up}",
@@ -174,9 +175,44 @@ class Hands:
                 control.SetFocus()
             except Exception:
                 control.Click(simulateMove=False, waitTime=0.2)
+            self.typed = (control.Name or "", time.monotonic())
+            if REPLACE.search(control.Name or ""):
+                auto.SendKeys("{Ctrl}a{Delete}", waitTime=0.1)
             # Braces are commands to SendKeys, so they are escaped.
             auto.SendKeys(re.sub(r"([{}])", r"{\1}", text), interval=0.005, waitTime=0.2)
             return True
+
+    def searching(self):
+        """The last thing typed went into a search box, so Enter only searches."""
+        name, when = getattr(self, "typed", ("", 0.0))
+        return bool(REPLACE.search(name)) and time.monotonic() - when < 20
+
+    def size(self, name, how):
+        """Minimise, maximise or restore one window. Returns its title or None."""
+        import ctypes
+
+        auto = self._auto()
+        want = name.lower().strip()
+        with auto.UIAutomationInitializerInThread():
+            for w in self.windows(auto):
+                if want in ("", "front", "this", "it", "current", "this window") or want in w.Name.lower():
+                    ctypes.windll.user32.ShowWindow(w.NativeWindowHandle, {"min": 6, "max": 3}.get(how, 9))
+                    return w.Name
+        return None
+
+    def copy_address(self):
+        """Copy the web address of the browser page in front. Returns the page's title or None."""
+        auto = self._auto()
+        with auto.UIAutomationInitializerInThread():
+            for w in self.windows(auto):
+                if w.ClassName in ("Chrome_WidgetWin_1", "MozillaWindowClass") and BROWSER.search(w.Name):
+                    self._front(w)
+                    time.sleep(0.3)
+                    auto.SendKeys("{Ctrl}l", waitTime=0.2)
+                    auto.SendKeys("{Ctrl}c", waitTime=0.2)
+                    auto.SendKeys("{Esc}{Esc}", waitTime=0.1)
+                    return BROWSER.sub("", w.Name).strip(" -\u2013\u2014") or "the page"
+        return None
 
     def press(self, key):
         auto = self._auto()

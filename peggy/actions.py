@@ -75,6 +75,8 @@ MEANT = {"bb racing": "Beach Buggy Racing", "b b racing": "Beach Buggy Racing", 
          "bebe racing": "Beach Buggy Racing", "big battery racing": "Beach Buggy Racing"}
 NOTHING = re.compile(r"(?:a |an |the |my )?(?:reminder|remind(?: me)?|something|anything|nothing given|unspecified|not specified|"
                      r"unknown|none|n/?a|ask)", re.I)
+SHELL = {"this pc": "shell:MyComputerFolder", "my pc": "shell:MyComputerFolder", "my computer": "shell:MyComputerFolder",
+         "computer": "shell:MyComputerFolder", "recycle bin": "shell:RecycleBinFolder"}
 BROWSERS = {"brave": "brave.exe", "edge": "msedge.exe", "chrome": "chrome.exe", "firefox": "firefox.exe"}
 STORE = {"Beach Buggy Racing": "9WZDNCRDV0L0"}         # apps whose Store number is known
 THAT_ONE = re.compile(r"(?:it|this|that|them|now|please|the (?:app|game)|(?:it|this|that) (?:now|please|for me)|(?:this|that) (?:one|app|game)"
@@ -84,6 +86,12 @@ GUIDE = ("Shall I stay with you on this? I'd read what is in the window so I can
          "until you say you can leave me.")
 HERE = re.compile(r"(?:|here|outside|home|(?:in |at )?my (?:current )?(?:location|town|area|place|city|house)"
                   r"|(?:the )?(?:current|user'?s?) (?:location|town|place))", re.I)
+
+
+def sounds(text):
+    """How a name sounds, roughly: "Chati" and "chatty" are the same."""
+    text = "".join(words(text)).replace("ph", "f").replace("ck", "k").replace("y", "i").replace("ie", "i")
+    return re.sub(r"(.)\1+", r"\1", text)
 
 
 def words(text):
@@ -157,6 +165,8 @@ class Actions:
         self.unfinished = None          # a reminder that still needs a time
         self.untitled = None            # a reminder that still needs a subject
         self.installing = {}            # app: how far it is, in words
+        self.place = (None, 0.0)        # the folder you opened last, and when
+        self.sound = lambda samples, rate: None       # plays something that isn't speech
         self.browser = ("", 0.0)        # the one you asked for, and when
         self.refused = False            # something needed an unlocked laptop
         self.asked_town = False         # "Which town are you in?"
@@ -204,6 +214,29 @@ class Actions:
                         return base / f
         return None
 
+    @staticmethod
+    def _called(place):
+        return f"your {place.drive[0]} drive" if place.drive and place == Path(place.anchor) else f"your {place.name} folder"
+
+    def _enter(self, path):
+        """Opens a folder and remembers that you are in it. A file is opened as usual."""
+        if not path.is_dir():
+            return self.open_file(path)
+        system.open_path(path)
+        self.place = (path, time.monotonic())
+        return f"Opening {self._called(path)}."
+
+    @staticmethod
+    def _inside(place, name):
+        """Something directly inside a folder: by its name, or else by how it sounds."""
+        want = [w for w in words(name) if w not in FILLER] or words(name)
+        try:
+            items = sorted(place.iterdir(), key=lambda p: (not p.is_dir(), p.name.lower()))
+        except OSError:
+            return None
+        return next((p for p in items if want in (words(p.name), words(p.stem))), None) or \
+            next((p for p in items if len(sounds(p.stem)) > 2 and sounds(p.stem) == sounds(" ".join(want))), None)
+
     @needs_unlock
     def open(self, name):
         """Open anything by name: a folder, app, website or file."""
@@ -213,15 +246,26 @@ class Actions:
             return self.open_number(number)
         if re.fullmatch(r"(?:https?://)?[\w-]+(?:\.[\w-]+)+/\S*", name):
             return self.open_website(name)
+        m = re.fullmatch(r"(?:the |my )?(.+?)(?: folder| file)? (?:in|on|inside|from) (?:the |my )?(.+)", name, re.I)
+        place = m and self.find_folder(m[2])
+        if place:                         # "the Games folder in the D drive"
+            inside = self._inside(place, m[1])
+            return self._enter(inside) if inside else f"There is no {m[1]} in {self._called(place)}."
         drive = self.match_drive(name)
         if drive:
-            system.open_path(drive)
-            return f"Opening your {drive.drive[0]} drive."
+            return self._enter(drive)
         folder = self.match_folder(name)
         if folder:
-            system.open_path(folder)
-            return f"Opening your {folder.name} folder."
+            return self._enter(folder)
+        place, when = self.place          # "Go to Games", with your D drive just opened
+        if place and time.monotonic() - when < 300:
+            inside = self._inside(place, name)
+            if inside:
+                return self._enter(inside)
         bare = " ".join(w for w in words(name) if w not in FILLER)
+        if name.lower().strip() in SHELL:
+            system.open_link(SHELL[name.lower().strip()])
+            return f"Opening {name}."
         app = self.match_app(bare)
         if app:
             system.launch_app(self.apps()[app])
@@ -234,8 +278,7 @@ class Actions:
             return self.open_website(SITES[bare])
         folder = self.named_folder(bare)
         if folder:
-            system.open_path(folder)
-            return f"Opening your {folder.name} folder."
+            return self._enter(folder)
         # A real file wins over a web address, so "report.md" isn't a website.
         found = self.search(name)
         if found:
@@ -436,11 +479,16 @@ class Actions:
         """Files and folders whose name sounds the same: "Osewusu photo" is "Osei-Wusu_Photo"."""
         ending = Path(query).suffix.lower()
         want = "".join(words(Path(query).stem if ending in FILES else query))
-        if len(want) < 6:
+        if len(want) < 3:
             return []
-        close = []
+        close, sound = [], sounds(want)
         for path in self.places(seconds=6):
             have = "".join(words(path.stem))
+            if sounds(have) == sound and (ending not in FILES or path.suffix.lower() == ending):
+                close.append((-1.0, len(path.parts), path))
+                continue
+            if len(want) < 6:
+                continue
             if abs(len(have) - len(want)) > 4 or ending in FILES and path.suffix.lower() != ending:
                 continue
             alike = difflib.SequenceMatcher(None, want, have).ratio()
@@ -464,8 +512,8 @@ class Actions:
     @stays_here
     @needs_unlock
     def find_files(self, query):
-        found = self.search(query)
-        return self.show(found) if found else f"I found no files matching {query}."
+        found = self.search(query) or self.nearly(query)
+        return self.show(found) if found else f"I found no files or folders matching {query}."
 
     @needs_unlock
     def open_number(self, number):
@@ -532,6 +580,7 @@ class Actions:
         if off:
             return off
         if self.hands.skip_ad():
+            log.info("ad: skipped")
             return "Skipped the ad."
 
         def wait():
@@ -889,7 +938,8 @@ class Actions:
         if message.lower().strip(" .") in ("", "ask"):
             self.message_for = person
             self.message_until = time.monotonic() + 45
-            return f"What should I say to {person}?"
+            return (f"No chat is open and nothing is sent yet. Ask only: what should I say to {person}?" if self.in_live
+                    else f"What should I say to {person}?")
         name, problem = self._contact(person, "send_whatsapp", message)
         if problem:
             return problem
@@ -1148,8 +1198,10 @@ class Actions:
             return "There is no such number. Use look_at_window first."
         if "\n" in text or "\r" in text:
             text = " ".join(text.split())          # Enter could send or submit something
-        return "Typed. Look again to check." if self.hands.type(number, text) else \
-            "That is a password or card field. The user must fill it in."
+        if not self.hands.type(number, text):
+            return "That is a password or card field. The user must fill it in."
+        return "Typed it, in place of what was in the search box. Press enter to search." if self.hands.searching() else \
+            "Typed. Look again to check."
 
     def press_key(self, key):
         off = self._screen()
@@ -1163,7 +1215,7 @@ class Actions:
             self.hands.press(key)
             return f"Pressed {key}. Look again to see what changed."
 
-        if key == "enter":                         # Enter often sends or submits
+        if key == "enter" and not self.hands.searching():      # Enter often sends or submits
             self.waiting = ("Press Enter now? It may send or submit what is typed.", go)
             return "waiting"
         return go()
@@ -1177,6 +1229,33 @@ class Actions:
     def close_window(self, name):
         title = self.hands.close(name)
         return f"Asked {title} to close." if title else f"No open window matches {name}."
+
+    @needs_unlock
+    def window_size(self, name, how):
+        how = how.lower()
+        how = "min" if how.startswith(("min", "hide")) else "max" if how.startswith(("max", "full", "big")) else "back"
+        title = self.hands.size(name, how)
+        did = {"min": "Minimised", "max": "Maximised", "back": "Restored"}[how]
+        return f"{did} {title[:60]}." if title else f"No open window matches {name}."
+
+    @needs_unlock
+    def copy_link(self):
+        title = self.hands.copy_address()
+        return f"Copied the link of {title[:60]}." if title else "No browser page is open."
+
+    def clap(self):
+        """A small crowd, made of short bursts of noise."""
+        import numpy as np
+
+        rate, seconds, dice = 24000, 3.2, np.random.default_rng()
+        crowd = np.zeros(int(rate * seconds) + 2000, "float32")
+        for _ in range(230):
+            at = int(min(dice.beta(1.6, 2.4), .97) * seconds * rate)
+            t = np.arange(1100) / rate
+            hand = dice.normal(size=1100) * np.exp(-t * 190) * (1 + np.sin(2 * np.pi * dice.uniform(800, 1700) * t))
+            crowd[at:at + 1100] += hand.astype("float32") * dice.uniform(.3, 1)
+        self.sound(crowd * (.6 / np.abs(crowd).max()), rate)
+        return "The user is hearing applause now. Say nothing." if self.in_live else "Well done!"
 
     @needs_unlock
     def close_tab(self, name):
@@ -1261,6 +1340,10 @@ TOOLS = [
     _tool("switch_window", "Bring an open window to the front", name="Part of its title"),
     _tool("close_window", "Close a whole window with everything in it. For one browser tab use close_tab",
           name="Part of its title"),
+    _tool("window_size", "Minimise, maximise or restore one window. For all windows use show_desktop",
+          name="Part of its title, or: front", how="minimise, maximise or restore"),
+    _tool("copy_link", "Copy the link of the page in the browser, ready to paste"),
+    _tool("clap", "Play the sound of applause, when the user wants to be clapped for or hear claps"),
     _tool("close_tab", "Close one browser tab and leave the browser open",
           name="Part of the tab's title, or: current"),
     _tool("reopen_tab", "Bring back the browser tab that was closed last"),

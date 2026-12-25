@@ -211,6 +211,13 @@ def route(text, actions):
         return actions.record_screen("yes" if m[1] else "no")
     if match(r"(?:take|save) (?:a )?screen ?shot"):
         return actions.screenshot()
+    m = match(r"(minimi[sz]e|maximi[sz]e|restore) (?:my |the |this )?(.+?)(?: window)?")
+    if m and m[2] not in ("everything", "all", "all windows", "tab", "last tab"):
+        return actions.window_size(m[2], m[1])
+    if match(r"copy (?:the |this |that )?link(?: of (?:the|this) (?:page|video))?"):
+        return actions.copy_link()
+    if match(r"clap(?: for me)?|(?:i want to )?hear (?:the |some )?claps?"):
+        return actions.clap()
     if match(r"(?:show|go to)?(?: me)?(?: my| the)? ?desktop|minimi[sz]e everything"):
         return actions.show_desktop()
     m = match(r"(?:what(?:'s| is) the (?:time|date)|what time is it|what day is it)"

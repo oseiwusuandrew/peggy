@@ -1553,3 +1553,42 @@ def test_uses_the_browser_you_asked_for(rig, monkeypatch):
     a.actions.browser = ("brave.exe", A.time.monotonic())
     a.actions.search_web("harp")
     assert used[0][0] == "brave.exe" and "harp" in used[0][1]
+
+
+def test_folders_where_he_is(rig, tmp_path, monkeypatch):
+    a, opened = rig[0].actions, []
+    drive = tmp_path / "drive"
+    for name in ("Games", "chatty", "peggy"):
+        (drive / name).mkdir(parents=True)
+    monkeypatch.setattr(system, "open_path", opened.append)
+    monkeypatch.setattr(a, "match_drive", lambda text: drive if "d drive" in text.lower() else None)
+    a._apps = {"Games": "x"}
+    a.open("D drive")
+    a.open("Games")                                      # not the app with that name
+    assert opened == [drive, drive / "Games"]
+    a.place = (None, 0)
+    a.open("the Games folder in the D drive")
+    a.open("Chati in my D drive")                        # as it was heard
+    assert opened[2:] == [drive / "Games", drive / "chatty"]
+    assert "no Zebra" in a.open("Zebra in my D drive")
+
+
+def test_enter_in_a_search_box_needs_no_yes(rig):
+    a = rig[0].actions
+    a.screen_allowed, pressed = True, []
+    a.hands.press = pressed.append
+    a.hands.typed = ("Search or start a new chat", A.time.monotonic())
+    assert "Pressed" in a.press_key("enter") and pressed
+    a.hands.typed = ("Type a message", A.time.monotonic())
+    assert a.press_key("enter") == "waiting" and len(pressed) == 1
+
+
+def test_one_window_a_link_and_claps(rig):
+    a, did = rig[0], []
+    a.actions.hands.size = lambda name, how: did.append((name, how)) or "Google Chrome"
+    a.actions.hands.copy_address = lambda: "A page"
+    a.actions.sound = lambda samples, rate: did.append((len(samples) > rate, float(abs(samples).max()) <= 1))
+    assert a.reply("Minimize my Chrome") == "Minimised Google Chrome." and did[0] == ("chrome", "min")
+    assert a.reply("Copy the link").startswith("Copied")
+    a.reply("Clap for me")
+    assert did[1] == (True, True)

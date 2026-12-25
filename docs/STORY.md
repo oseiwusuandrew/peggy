@@ -79,7 +79,7 @@ I tested that in a simulated room with an echo before it went near my laptop. Th
 
 Simple commands never reach an AI. "Lock my screen" matches a pattern and happens immediately, even offline.
 
-Everything else goes to Gemini, with a list of 44 tools. The model can't run code or reach into my files by itself. It can only name a tool and fill in the blanks. For longer jobs it works in a loop: look at the window, press something, look again, for at most 16 rounds or two and a half minutes. It sees a window as a numbered list of buttons and fields from Windows' own accessibility system, never as a picture.
+Everything else goes to Gemini, with a list of 47 tools. The model can't run code or reach into my files by itself. It can only name a tool and fill in the blanks. For longer jobs it works in a loop: look at the window, press something, look again, for at most 16 rounds or two and a half minutes. It sees a window as a numbered list of buttons and fields from Windows' own accessibility system, never as a picture.
 
 Without internet she falls back to Qwen2.5 3B on the laptop. That one is slow and gets facts wrong, but it can still open Excel.
 

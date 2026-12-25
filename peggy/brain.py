@@ -438,7 +438,8 @@ class OnlineBrain(Runner):
             time.sleep(1.5)                           # let the window catch up
         if name in PRIVATE:
             self.private = result
-            return "Done. The user can see and hear it."
+            return ("Nothing was found, and the user has heard that." if result.startswith("I found no") else
+                    "Done. The user can see and hear it.")
         if name == "open" and result.startswith("I found "):
             self.listed = result
             return "Several match. The user now sees a numbered list."

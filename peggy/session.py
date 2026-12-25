@@ -85,6 +85,7 @@ class Session:
         self.peggy = Assistant(cfg, self.confirm, home)
         self.peggy.actions.screen_allowed = self.settings["screen"]
         self.peggy.actions.country = str(cfg.get("country_code", "233"))
+        self.peggy.actions.sound = self._play
         self.no_search = 0.0           # until when Live talks without searching the web, because Google refused it
         self.peggy.actions.tell = lambda text: self.jobs.put(("tell", text))
         self.peggy.actions.change_voice = self.change_voice
@@ -1040,6 +1041,13 @@ class Session:
         t = np.arange(int(22050 * .2)) / 22050
         knock = lambda at, tone: np.where(t >= at, np.sin(2 * np.pi * tone * (t - at)) * np.exp(-(t - at).clip(0) * 70), 0)
         self._ring((knock(0, 392) + knock(.09, 330)) * .10)
+
+    def _play(self, samples, rate):
+        """A sound that isn't speech, in a live talk or outside one."""
+        if self.live and self.live.running and self.live.player:
+            self.live.player.add(to_24k(samples, rate).tobytes())
+        else:
+            self._ring(np.interp(np.arange(0, len(samples), rate / 22050), np.arange(len(samples)), samples))
 
     def _ring(self, sound):
         def ring():

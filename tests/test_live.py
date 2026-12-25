@@ -137,7 +137,7 @@ def test_a_model_cannot_say_yes_for_you(world):
         say(**call("confirm"))
         answer()
     seen = talk(script)
-    assert "not said yes" in seen["answers"][1] and "Nothing is waiting" in seen["answers"][2]
+    assert seen["answers"][1].startswith("NEEDS YES") and not sent and "Nothing is waiting" in seen["answers"][2]
     assert opened == [] and sent == []
 
 
@@ -379,3 +379,16 @@ def test_an_install_is_never_called_downloading_before_it_is(world, monkeypatch)
     monkeypatch.setattr(A.threading, "Thread", lambda target, daemon: type("T", (), {"start": lambda self: None})())
     a.in_live = True
     assert "not downloading yet" in a._install("Spotify", "X") and "not started downloading" in a.install_status()
+
+
+def test_nothing_found_is_not_called_found(world):
+    s, talk, opened, sent = world
+    s.aloud = lambda text, player: None
+    seen = talk(lambda send, answer: (send(**call("find_files", query="Zxqwv")), answer()))
+    assert "Nothing was found" in seen["answers"][0]
+
+
+def test_asking_again_sounds_like_a_question(world):
+    s, talk, opened, sent = world
+    seen = talk(lambda send, answer: (send(**call("send_whatsapp", person="Mike", message="hi")), answer(), send(**call("confirm")), answer()))
+    assert seen["answers"][1].startswith("NEEDS YES") and "has not said" not in seen["answers"][1]
