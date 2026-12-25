@@ -35,6 +35,10 @@ if errorlevel 1 goto fail
 rmdir /s /q ".cache" >nul 2>&1
 copy /y requirements.txt .installed.txt >nul
 
+set "PEGGY_OWNER="
+set /p "PEGGY_OWNER=What should Peggy call you? "
+".venv\Scripts\python.exe" -c "import os; from peggy import config; config.set_owner(os.environ.get('PEGGY_OWNER', ''))"
+
 echo [2/4] Downloading the speech model...
 ".venv\Scripts\python.exe" -c "from peggy import config; from peggy.ears import Ears; Ears(config.load()['speech'])"
 if errorlevel 1 goto fail

@@ -1498,3 +1498,17 @@ def test_a_folder_wins_over_a_program_of_the_same_name(rig, tmp_path):
     (tmp_path / "Downloads" / "Blur.exe").write_text("x")
     a.reply("open blur")
     assert log[-1] == ("path", "BLUR") and not asked
+
+
+def test_on_a_friends_laptop_she_knows_who_is_who(tmp_path, monkeypatch):
+    from peggy import config
+    file = tmp_path / "config.toml"
+    file.write_text((config.ROOT / "config.toml").read_text(encoding="utf-8"), encoding="utf-8")
+    assert config.set_owner('Kofi "x" Mensah', file) == "Kofi x Mensah" and config.set_owner("  ", file) == ""
+    assert config.load(file)["owner"] == "Kofi x Mensah" and "Osei-Wusu" in config.load(file)["creator"]
+    s = quiet_session(tmp_path, monkeypatch)
+    s.cfg = {**s.cfg, "owner": "Omega"}
+    assert "did not build you" not in s.about_now()
+    s.cfg = {**s.cfg, "owner": "Kofi"}
+    about = s.about_now()
+    assert "talking to Kofi, who did not build you" in about and "Osei-Wusu, who built you" in about

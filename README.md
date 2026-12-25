@@ -31,23 +31,29 @@ I liked Cortana. Microsoft stopped making her. Copilot annoyed me. So I built my
 | Live conversation (optional) | Gemini 4 Live | Google |
 | Thinking without internet | Qwen2.5 3B through Ollama | On the laptop |
 
-About 7,300 lines of Python and HTML, 42 actions the AI may choose from, and 212 tests.
+About 7,300 lines of Python and HTML, 42 actions the AI may choose from, and 213 tests.
 
-## Set her up
+## Try her on your laptop
 
-You need Windows 11, 16 GB of memory, about 10 GB of space and a microphone. No graphics card is needed.
+You need Windows 11, 16 GB of memory, about 10 GB of free space, a microphone and good internet for the first setup. No graphics card is needed. If you were given permission to try her, this is all it takes:
 
-1. Download this repository and put the folder somewhere permanent.
-2. Run `setup.bat` once. It downloads about 5 GB.
-3. Run `start.bat`.
-4. Change `owner` in `config.toml` to your own name.
-5. Optional: add a free Gemini key as the Windows variable `PEGGY_API_KEY`. [The guide](docs/GUIDE.md#making-her-smarter-optional) has the steps. Never put the key in a file.
+1. **Install Python** from [python.org](https://www.python.org/downloads/) if you don't have it. Tick "Add python.exe to PATH".
+2. On this page press **Code**, then **Download ZIP**. Right-click the file and choose **Extract All**. Put the folder somewhere it can stay.
+3. Open the folder and double-click **setup.bat**. It asks for your name, then downloads about 5 GB. If the internet drops, run it again.
+4. Double-click **start.bat**. The first start takes a few minutes more, because she downloads her voice and her ears. She works better once the ears are in.
+5. In **Listening**, turn on "Answer when I call Peggy". Then say "Hey Peggy, what time is it?"
+
+Windows may say it protected your PC, because the files came from the internet. Open them in Notepad if you want to see what they do, then choose **More info** and **Run anyway**.
+
+**Without a Gemini key** she opens apps, finds files, sets reminders, controls the sound and records the screen, all on your laptop. Her general answers are slow and sometimes wrong. **With your own free key** she thinks much better. [The guide](docs/GUIDE.md#making-her-smarter-optional) shows how. Never use somebody else's key, and never put yours in a file or a chat.
+
+To remove her, turn off "Start with Windows" in her window, say "close yourself" and delete the folder. Ollama is uninstalled in Windows' own settings.
 
 To run the tests: `python -m pytest`.
 
 ## Know this first
 
-- She is a personal project, built and tried on one laptop, a Dell Latitude 7440.
+- She is a personal project. So far she has only been used on one laptop, a Dell Latitude 7440, so expect rough edges on others.
 - When she thinks online, your words go to Google. In live voice, your voice does too. [What leaves the laptop](docs/STORY.md#what-leaves-the-laptop) says exactly what.
 - Teaching her your voice is a filter, not a lock.
 

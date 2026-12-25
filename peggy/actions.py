@@ -732,7 +732,7 @@ class Actions:
             log.error("recording: %r", error)
             started = False
         if not started:
-            return "I couldn't record the screen. I've written down why, so ask Omega to check my log."
+            return "I couldn't record the screen. The reason is in peggy.log."
         return ("Recording your screen" + (" and your voice" if with_voice else "")
                 + ". Say stop recording when you're done.")
 

@@ -298,9 +298,12 @@ class Session:
         about += ("You understand Asante Twi but you answer in English, because your spoken Twi is still poor. Only if "
                   "the user asks you to speak Twi, call speak_twi. ") if self.twi_ready else \
             "You don't speak Twi for now, because it isn't good enough yet. "
-        about += f"About {self.cfg.get('owner', 'the user')}, who built you: {self.cfg['about_creator']} " if self.cfg.get("about_creator") else ""
-        return about + ("Say nothing about him that you don't know. You can live on another Windows laptop too: Omega can copy your folder there, without his own "
-                        "settings, contacts and key. You control the phone only through Phone Link and KDE Connect.")
+        owner, creator = self.cfg.get("owner", "the user"), self.peggy.actions.creator
+        about += f"About {creator}, who built you: {self.cfg['about_creator']} " if self.cfg.get("about_creator") else ""
+        # On a friend's laptop the person talking to her is not the one who made her.
+        about += "" if owner.lower() in creator.lower() else f"You are talking to {owner}, who did not build you. "
+        return about + ("Say nothing about either of them that you don't know. You can live on another Windows laptop too: your maker shares you on "
+                        "GitHub, without any private files. You control the phone only through Phone Link and KDE Connect.")
 
     def shut_down(self):
         """She stops completely, once she has said goodbye."""
