@@ -303,7 +303,10 @@ class Session:
         owner, creator = self.cfg.get("owner", "the user"), self.peggy.actions.creator
         about += f"About {creator}, who built you: {self.cfg['about_creator']} " if self.cfg.get("about_creator") else ""
         # On a friend's laptop the person talking to her is not the one who made her.
-        about += "" if owner.lower() in creator.lower() else f"You are talking to {owner}, who did not build you. "
+        full = ", ".join(p for p in creator.split(", ") if p.lower() != owner.lower())
+        about += (f"You are talking to {owner}. {owner} is a nickname, and the official name is {full}: one and the same person, "
+                  "who built you. So when they ask for their name you know both. " if full != creator else
+                  "" if owner.lower() in creator.lower() else f"You are talking to {owner}, who did not build you. ")
         return about + ("Say nothing about either of them that you don't know. You can live on another Windows laptop too: your maker shares you on "
                         "GitHub, without any private files. You control the phone only through Phone Link and KDE Connect.")
 

@@ -240,6 +240,10 @@ def route(text, actions):
                                  r"|that's it|it worked|it's working|it's linked|it's connected"):
         actions.finish_guide()
         return "Great. Call me if you need me."
+    if not actions.guiding and match(r"what(?:'s| is) (?:open )?on (?:my |the |this )?screen(?: (?:right )?now)?"):
+        return actions.describe_screen()
+    if not actions.guiding and match(r"read it(?: out| to me| aloud)?"):
+        return actions.read_window("front")
     if not actions.guiding and match(r"(?:read|what(?:'s| is)|what (?:can|do) you see|read (?:out )?(?:whatever|what|everything|all)(?:'s| is)?)"
              r"(?: that is| that's)? ?(?:written )?(?:on |in )?(?:my |the |this |that )?(?:screen|window|interface|page)"):
         return actions.read_window("front")

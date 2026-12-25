@@ -735,6 +735,9 @@ class Actions:
 
     def remember(self, fact):
         fact = " ".join(fact.split()).strip(" .")
+        called = r"\b(?:called|call (?:me|them|him|her)|addressed as)\b"
+        if re.search(called, fact, re.I):          # one way to be called at a time
+            self._keep([f for f in self.facts() if not re.search(called, f, re.I)])
         if re.search(r"\b(?:password|passcode|pin|cvv|card number|otp)\b", fact, re.I):
             return "I don't keep passwords or PINs. Use a password manager for those."
         facts = [f for f in self.facts() if f.lower() != fact.lower()]
@@ -1163,6 +1166,19 @@ class Actions:
 
     @stays_here
     @needs_unlock
+    def describe_screen(self):
+        """What is on the screen, in a sentence. Reading a whole page aloud is only for when you ask for it."""
+        names = []
+        for title in self.hands.titles():
+            title = re.sub(r"[\u200b-\u200f\ufffc]|\s+(?:and \d+ more pages?|- Profile \d+)", "", title).strip()
+            if title and title not in names:
+                names.append(title[:70])
+        self.private = True
+        if not names:
+            return "Just your desktop. No windows are open."
+        behind = f" Behind it: {', '.join(names[1:4])}." if names[1:] else ""
+        return f"In front you have {names[0]}.{behind} Say read it, and I'll read it out."
+
     def read_window(self, window):
         """Reads a window aloud. The words stay on this laptop."""
         front = window.lower().strip() in ("front", "this", "screen", "my screen", "current", "it", "")
@@ -1325,7 +1341,8 @@ TOOLS = [
           person="Name of the contact", message="The message, written as the user would say it. "
           "If they gave none, write: ask"),
     _tool("look_at_window", "See the buttons and fields of the window the user is using, numbered"),
-    _tool("read_window", "Read aloud what is written in a window, or say what can be seen in it. The "
+    _tool("describe_screen", "Tell the user what is on their screen: which windows are open. Use it for: what's on my screen"),
+    _tool("read_window", "Read aloud what is written in a window, only when they ask you to read it. The "
           "user hears it, but you don't get the words",
           window="Part of its title, or: front"),
     _tool("guide", "Stay with the user and walk them through something on the laptop step by step. You "

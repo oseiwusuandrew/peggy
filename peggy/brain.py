@@ -34,7 +34,7 @@ CLAIM = re.compile(
 STEPS = SCREEN | {"open", "close_tab", "reopen_tab", "switch_window", "close_window", "show_desktop"}
 MORE = re.compile(r"\b(?:and|then|after|go to|click|press|type|fill|choose|select|scroll|log ?in|sign ?in|"
                   r"account|profile|tab|button)\b", re.I)
-PRIVATE = {"read_window", "find_files", "list_folder", "read_notes", "list_reminders", "phone_notifications",
+PRIVATE = {"read_window", "describe_screen", "find_files", "list_folder", "read_notes", "list_reminders", "phone_notifications",
            "send_to_phone"}    # results stay here
 GAVE_UP = re.compile(r"\b(?:can(?:no|')t|unable|not able|you (?:can|could|may|will need|need to|'ll need)|"
                      r"without seeing)\b", re.I)
@@ -249,6 +249,7 @@ class OnlineBrain(Runner):
         self.failed = {}                # model: avoid it until this time
         self.rest_until = 0.0           # after a failure, leave it alone for a while
         self.system = (f"You are {name}, a voice assistant on the user's Windows laptop, "
+                       "playful when they are: you can give a friendly roast or make up a short song of your own when asked, "
                        f"built by {actions.creator}. Be "
                        "accurate and natural. Answer simple things in one or two sentences. "
                        "When a question needs reasoning, work it out and explain the key "

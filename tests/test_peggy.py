@@ -844,7 +844,7 @@ def test_reads_a_window_without_sending_it_online(online, monkeypatch):
     seen = []
     a.actions.hands.read = lambda name="": seen.append(name) or ("Phone Link", "Scan the secret code")
     a.actions.hands.switch = lambda name: "Phone Link"
-    for said, window in (("Read whatever is on that interface.", ""), ("What's on my screen?", ""), ("Read the screen", ""),
+    for said, window in (("Read whatever is on that interface.", ""), ("Read the screen", ""),
                          ("What can you see on the interface of phone link?", "phone link")):
         assert a.reply(said) == "Phone Link says: Scan the secret code." and seen[-1] == window, said
     steps = Steps(use_tool("switch_window", name="Phone Link"), use_tool("read_window", window="Phone Link"),
@@ -1592,3 +1592,28 @@ def test_one_window_a_link_and_claps(rig):
     assert a.reply("Copy the link").startswith("Copied")
     a.reply("Clap for me")
     assert did[1] == (True, True)
+
+
+def test_she_knows_the_nickname_and_the_official_name_are_one_person(tmp_path):
+    from peggy.session import Session
+    s = Session.__new__(Session)
+    s.cfg, s.settings, s.twi_ready = {"owner": "Omega"}, {"voice": "Bella"}, False
+    s.peggy = type("P", (), {"actions": type("A", (), {"creator": "Omega, Andrew Osei-Wusu", "in_live": True})()})()
+    about = s.about_now()
+    assert "official name is Andrew Osei-Wusu" in about and "one and the same person" in about
+
+
+def test_says_what_is_on_the_screen_without_reading_all_of_it(rig):
+    a = rig[0]
+    a.actions.hands.titles = lambda: ["My thesis - Word", "WhatsApp", "WhatsApp"]
+    for said in ("What's on my screen?", "What is on my screen now?"):
+        assert a.reply(said) == "In front you have My thesis - Word. Behind it: WhatsApp. Say read it, and I'll read it out."
+    assert a.actions.private
+
+
+def test_only_one_way_to_be_called(rig):
+    a = rig[0].actions
+    a.remember("The user wants to be called Misha")
+    a.remember("My supervisor is Mensah")
+    a.remember("The user wants to be called Omega")
+    assert a.facts() == ["My supervisor is Mensah", "The user wants to be called Omega"]

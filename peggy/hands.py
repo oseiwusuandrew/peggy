@@ -55,6 +55,12 @@ class Hands:
                     found.append(w)
         return found
 
+    def titles(self):
+        """The names of the open windows, front one first."""
+        auto = self._auto()
+        with auto.UIAutomationInitializerInThread():
+            return [w.Name for w in self.windows(auto)]
+
     def look(self, limit=70, seconds=5, words=False, name=""):
         """Names what can be clicked or typed in, in the window you are using.
 
@@ -87,7 +93,7 @@ class Hands:
             return (f"Window: {self.window.Name[:80]}\n" + "\n".join(lines or ["Nothing named."])
                     + (f"\nOther open windows: {others}" if others else ""))
 
-    def read(self, name="", seconds=5, most=900):
+    def read(self, name="", seconds=5, most=500):
         """The words in a window: (its title, its text). Fields marked secret are skipped."""
         auto = self._auto()
         want = name.lower().strip()
@@ -114,7 +120,7 @@ class Hands:
                 if len(text) > 1 and not any(text in w or w in text for w in words[-6:]) and \
                         text.lower() not in ("close", "minimize", "maximize", "restore", "menu", "close note", "new note", "saved"):
                     words.append(text)
-            return window.Name, ". ".join(w.rstrip(".") for w in words)[:most]
+            return window.Name, re.sub(r"\s*\ufffc\s*", " ", ". ".join(w.rstrip(".") for w in words))[:most].strip()
 
     @staticmethod
     def _written(control):
