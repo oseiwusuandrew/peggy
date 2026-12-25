@@ -1,0 +1,41 @@
+# Peggy. Copyright (c) 2026 Andrew Osei-Wusu (Omega). All rights reserved.
+# Peggy's settings. Edit with Notepad, save, then restart Peggy.
+
+name = "Peggy"
+# What she calls you, and what she says when someone asks who built her.
+owner = "Omega"      # change this to your name
+creator = "Omega, Andrew Osei-Wusu"
+# What she may say about you when someone asks. Change it any time, or leave it empty.
+about_creator = "He studied Computer Engineering at UENR in Sunyani, Ghana, works in data science and analytics, and also designs interfaces."
+speak_replies = true
+
+# Other places to look for your files, besides Documents, Downloads and so on.
+# "auto" means every other drive. Or name them: search_folders = ["D:/School"]
+search_folders = "auto"
+
+[speech]
+# "auto" uses the model that understood Ghanaian English best (one 660 MB download).
+# Or a lighter one: "base.en", "small.en".
+model = "auto"
+# Names and words you say often. This helps Peggy spell them correctly.
+hints = "Peggy, Kumasi, Sunyani, Bekwai, Power BI, GitHub, LinkedIn"
+
+[local_brain]
+# Runs free on this laptop through Ollama.
+url = "http://localhost:11434"
+model = "qwen2.5:3b"
+
+[online_brain]
+# A smarter brain on the internet. It stays off until you add a key.
+# README.md, "Making her smarter", has the steps. Never put the key in this file.
+url = "https://generativelanguage.googleapis.com/v1beta/openai"
+# For "think hard" questions.
+model = "gemini-3.8-flash"
+# For everyday questions, and when the one above is busy.
+quick_model = "gemini-3.5-flash-lite"
+
+[live]
+# The live voice (the "Live voice" switch). Models are tried in order.
+models = ["gemini-4-live", "gemini-3.8-live"]
+# Other voices to try: Kore, Leda, Zephyr, Callirrhoe, Autonoe
+voice = "Aoede"

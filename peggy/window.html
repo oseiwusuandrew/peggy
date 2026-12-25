@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<!-- Peggy. Copyright (c) 2026 Andrew Osei-Wusu (Omega). All rights reserved. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Peggy</title>
+<meta name="theme-color" content="#20264f">
+<link rel="icon" type="image/png" href="data:image/png;base64,{{icon}}">
+<style>
+/* Two voices. Cord is her own typeface: every letter is a cord, cut where it passes
+   under another, like the plait in her P. Andika is for reading; it has ɛ, ɔ and ŋ. */
+@font-face { font-family: Cord; src: url(data:font/woff2;base64,{{type:cord}}); }
+@font-face { font-family: Andika; src: url(data:font/woff2;base64,{{type:andika}}); }
+@font-face { font-family: Andika; font-weight: 700; src: url(data:font/woff2;base64,{{type:andika-bold}}); }
+@font-face { font-family: Andika; src: url(data:font/woff2;base64,{{type:andika-more}}); unicode-range: U+0100-02FF, U+1E00-1EFF, U+20A0-20CF; }
+:root {
+  --cloth: #20264f; --shade: #181d40; --seam: #4a5394; --cotton: #f3ecdc; --chalk: #bcc2e4;
+  --gold: #f0b429; --clay: #e2683c;                       /* gold acts, clay warns, cotton speaks */
+  --cord: Cord, Andika, sans-serif; --read: Andika, "Segoe UI", sans-serif;
+  --line: 2.5px; --strand: 17px 5px; --strand-turned: 5px 17px; --strand-big: 30px 8px;
+  --gap: 32px;
+}
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body { background: var(--cloth); color: var(--cotton); font: 16px/1.5 var(--read); overflow: hidden;
+  display: grid; grid-template: minmax(0, 1fr) auto / 226px minmax(0, 1fr) minmax(0, 1fr); }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+h1, h2 { font: 400 26px/1.15 var(--cord); }
+:focus-visible { outline: 3px solid var(--clay); outline-offset: 4px; }
+
+/* Buttons are cut like one strand of the plait. Pressing one turns it over. */
+.solid, .quiet, .try { border: var(--line) solid var(--gold); border-radius: var(--strand); transition: border-radius .16s, box-shadow .16s, background .16s; }
+.solid, .quiet { font: 400 18px/1 var(--cord); padding: 15px 20px 12px; min-height: 46px; white-space: nowrap; }
+.solid { background: var(--gold); color: var(--shade); box-shadow: 0 0 0 3px var(--cloth), 0 0 0 5.5px var(--gold); }
+.solid:hover { box-shadow: 0 0 0 0 var(--cloth), 0 0 0 5.5px var(--gold); }
+.quiet { background: none; border-color: var(--cotton); }
+.quiet:hover { background: var(--cotton); color: var(--shade); }
+.solid:active, .quiet:active, .try:active { border-radius: var(--strand-turned); }
+.quiet:disabled { opacity: .45; pointer-events: none; }
+.link { background: none; border: 0; padding: 4px 0; color: var(--cotton); text-decoration: underline; text-decoration-color: var(--gold); text-decoration-thickness: 2px; text-underline-offset: 5px; }
+.link:hover { color: var(--gold); }
+.field, select { background: var(--shade); border: var(--line) solid var(--seam); border-radius: var(--strand); padding: 10px 16px; min-height: 46px; min-width: 0; }
+.field:focus, select:focus { border-color: var(--gold); outline: 0; }
+.field::placeholder { color: var(--chalk); opacity: 1; }
+
+/* The rail: her name, the rooms, and her when you are in one of them */
+.rail { grid-area: 1 / 1; padding: 26px 0 0 26px; position: relative; }
+.brand { font: 400 50px/1 var(--cord); color: var(--gold); margin: 0 0 34px 2px; }
+nav button { display: block; width: 100%; text-align: left; background: none; border: var(--line) solid transparent; border-radius: var(--strand); font: 400 18px/1 var(--cord); padding: 13px 14px 10px; color: var(--chalk); }
+nav button:first-child { margin-bottom: 22px; }
+nav button:hover { color: var(--cotton); border-color: var(--seam); }
+nav button[aria-current] { background: var(--cotton); border-color: var(--cotton); color: var(--shade); }
+
+/* Her */
+.her { grid-area: 1 / 2 / 3 / 3; display: grid; grid-template-rows: minmax(0, 1fr) auto; min-height: 0; padding: 24px; }
+#ring { position: relative; width: 100%; min-height: 100px; border: 0; background: none; border-radius: var(--strand-big); }
+#ring canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+#ring > span { position: absolute; width: max-content; text-align: left; font: 400 36px/1 var(--cord); }
+#ring small { display: block; margin-top: 9px; font: 400 15px/1.3 var(--read); color: var(--chalk); }
+#word { font-style: normal; }
+#notice { min-height: 58px; text-align: center; max-width: 42ch; margin: 0 auto; }
+#notice.line { font: 400 25px/1.3 var(--cord); color: var(--gold); }
+#notice .link { padding: 0; margin-left: 6px; }
+#notice .on-air::before { content: ""; display: inline-block; width: 17px; height: 10px; border-radius: 6px 2px; background: var(--clay); margin-right: 9px; }
+.room .her { grid-area: 2 / 1; height: 236px; padding: 0 0 14px 12px; }
+.room #ring > span { font-size: 19px; } .room #ring small { display: none; }
+.room #notice { min-height: 0; font-size: 13px; line-height: 1.35; padding-right: 8px; } .room #notice.line { font-size: 15px; }
+
+/* Lines stop short of what they meet, as if passing under it */
+.page { min-height: 0; min-width: 0; position: relative; }
+.page::before { content: ""; position: absolute; left: 0; top: 30px; bottom: 30px; border-left: var(--line) solid var(--seam); }
+#talk { grid-area: 1 / 3 / 3 / 4; display: flex; flex-direction: column; padding: 30px var(--gap); }
+.settings { grid-area: 1 / 2 / 3 / 4; overflow-y: auto; padding: 34px 40px; scrollbar-color: var(--seam) transparent; }
+.room .page::before { left: 14px; }
+
+#log { flex: 1; overflow-y: auto; margin-right: -14px; padding: 2px 14px 20px 0; display: flex; flex-direction: column; gap: 18px; scrollbar-color: var(--seam) transparent; }
+#log p { max-width: 40ch; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 17px; }
+#log .you { align-self: flex-end; border: var(--line) solid var(--gold); border-radius: var(--strand); padding: 8px 16px 9px; }
+#log .soft { opacity: .65; }
+#empty { margin: auto 0; }
+#empty h2 { margin-bottom: 18px; font-size: 30px; }
+.try { display: block; margin-top: 12px; padding: 9px 16px 10px; text-align: left; background: none; border-color: var(--seam); }
+.try:hover { border-color: var(--gold); }
+#form { display: flex; gap: 16px; padding: 14px 6px 6px 0; } #form .field, .ask .field { flex: 1; }
+
+/* A knotted frame means she is waiting for your decision. Nothing else has one. */
+.ask, dialog { border: 40px solid transparent; border-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22120%22 height=%22120%22 viewBox=%220 0 120 120%22%3E%3Cg fill=%22none%22 stroke=%22%23f0b429%22 stroke-width=%224%22%3E%3Cg transform=%22rotate%280 60 60%29%22%3E%3Cpath d=%22M61 24H15A9 9 0 1 1 24 15V61%22/%3E%3Cpath d=%22M24 13V35%22 stroke=%22%2320264f%22 stroke-width=%2212%22/%3E%3Cpath d=%22M24 12V61%22/%3E%3C/g%3E%3Cg transform=%22rotate%2890 60 60%29%22%3E%3Cpath d=%22M61 24H15A9 9 0 1 1 24 15V61%22/%3E%3Cpath d=%22M24 13V35%22 stroke=%22%2320264f%22 stroke-width=%2212%22/%3E%3Cpath d=%22M24 12V61%22/%3E%3C/g%3E%3Cg transform=%22rotate%28180 60 60%29%22%3E%3Cpath d=%22M61 24H15A9 9 0 1 1 24 15V61%22/%3E%3Cpath d=%22M24 13V35%22 stroke=%22%2320264f%22 stroke-width=%2212%22/%3E%3Cpath d=%22M24 12V61%22/%3E%3C/g%3E%3Cg transform=%22rotate%28270 60 60%29%22%3E%3Cpath d=%22M61 24H15A9 9 0 1 1 24 15V61%22/%3E%3Cpath d=%22M24 13V35%22 stroke=%22%2320264f%22 stroke-width=%2212%22/%3E%3Cpath d=%22M24 12V61%22/%3E%3C/g%3E%3C/g%3E%3C/svg%3E") 40 / 40px; background: none; padding: 0; }
+.ask { margin: 0 -10px 4px -14px; }
+.ask > * { margin: -4px; }
+dialog form { padding: 0 6px; }
+.ask p { font-size: 18px; }
+.ask div, dialog div { display: flex; flex-wrap: wrap; gap: 22px; padding: 18px 6px 6px; }
+dialog { margin: auto; width: 540px; max-width: calc(100% - 24px); max-height: calc(100% - 16px); color: var(--cotton); background: var(--cloth); border-radius: 22px; }
+dialog::backdrop { background: #0d1129d9; }
+dialog h2 { font-size: 30px; margin-bottom: 14px; color: var(--gold); } dialog p { margin-bottom: 12px; }
+
+/* Rooms */
+.settings > section { max-width: 640px; margin: 0 auto; }
+.settings h1 { font-size: 46px; line-height: 1; margin-bottom: 12px; }
+.settings h1 + p { color: var(--chalk); max-width: 52ch; margin-bottom: 26px; }
+.sheet { border: var(--line) solid var(--seam); border-radius: var(--strand-big); }
+.sheet + .sheet { margin-top: 22px; }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 28px; align-items: center; padding: 18px 26px; position: relative; }
+.row + .row::before { content: ""; position: absolute; top: -1px; left: 12px; right: 12px; border-top: var(--line) solid var(--seam); }
+label.row { cursor: pointer; }
+.row b { font: 400 20px/1.25 var(--cord); display: block; }
+.row small { font-size: 15px; line-height: 1.45; color: var(--chalk); display: block; max-width: 44ch; margin-top: 3px; }
+.row input[type=checkbox] { appearance: none; width: 58px; height: 30px; border: var(--line) solid var(--chalk); border-radius: 12px 4px; cursor: pointer; position: relative; transition: background .16s; }
+.row input[type=checkbox]::after { content: ""; position: absolute; top: 4px; left: 4px; width: 22px; height: 17px; border-radius: 7px 2px; background: var(--chalk); transition: transform .16s; }
+.row input[type=checkbox]:checked { background: var(--gold); border-color: var(--gold); }
+.row input[type=checkbox]:checked::after { transform: translateX(23px); background: var(--shade); }
+.row input:disabled { opacity: .4; cursor: default; }
+select { width: 230px; text-overflow: ellipsis; } option { background: var(--shade); }
+.kept { list-style: none; padding: 0 26px 14px; }
+.kept:empty { display: none; }
+.kept li { display: flex; justify-content: space-between; gap: 20px; padding: 6px 0; overflow-wrap: anywhere; }
+.kept button { flex: none; padding: 0; }
+
+.voices { display: grid; grid-template-columns: repeat(auto-fill, minmax(178px, 1fr)); gap: 12px; padding: 0 26px 24px; }
+.voices button { text-align: left; background: none; border: var(--line) solid var(--seam); border-radius: var(--strand); padding: 11px 16px 12px; transition: border-radius .16s; }
+.voices button:hover { border-color: var(--chalk); } .voices button:active { border-radius: var(--strand-turned); }
+.voices button b { font: 400 19px/1.2 var(--cord); display: block; } .voices small { font-size: 13.5px; line-height: 1.35; color: var(--chalk); display: block; margin-top: 2px; }
+.voices button[aria-checked=true] { background: var(--gold); border-color: var(--gold); color: var(--shade); } .voices button[aria-checked=true] small { color: var(--shade); }
+#gone { position: fixed; inset: 0; background: var(--cloth); display: grid; place-content: center; text-align: center; gap: 12px; z-index: 2; }
+#gone b { font: 400 46px/1 var(--cord); color: var(--gold); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+@media (max-width: 940px) {
+  :root { --gap: 22px; }
+  body { grid-template: minmax(0, 1fr) minmax(0, 1.2fr) / 200px minmax(0, 1fr); } body.room { grid-template-rows: minmax(0, 1fr) auto; }
+  .rail { grid-area: 1 / 1 / 3 / 2; padding-left: 16px; } .room .rail { grid-area: 1 / 1; }
+  .her { grid-area: 1 / 2; padding: 16px 16px 0; } #talk { grid-area: 2 / 2; padding-top: 12px; }
+  .settings { grid-area: 1 / 2 / 3 / 3; padding: 28px 24px; } #ring > span { font-size: 26px; } #notice { min-height: 30px; }
+  nav button { font-size: 16px; padding-left: 10px; }
+}
+@media (max-width: 620px) {
+  body, body.room { grid-template: auto minmax(0, 1fr) minmax(0, 1.4fr) / minmax(0, 1fr); }
+  .rail, .room .rail { grid-area: 1 / 1; padding: 14px 16px 6px; } .brand { font-size: 34px; margin-bottom: 8px; }
+  nav { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; } nav button { width: auto; white-space: nowrap; margin: 0 !important; }
+  .her { grid-area: 2 / 1; } #talk { grid-area: 3 / 1; } .room .her { display: none; } .settings { grid-area: 2 / 1 / 4 / 2; padding: 20px 16px; }
+  .page::before { display: none; } .settings h1 { font-size: 36px; } .row { padding: 14px 16px; } .kept { padding: 0 16px 12px; } select { width: 150px; }
+}
+/* The small window in the corner when she is called */
+@media (max-width: 560px) and (max-height: 560px) {
+  body, body.room { grid-template: minmax(0, 1.7fr) minmax(0, 1fr) / minmax(0, 1fr); }
+  .rail, .settings, #form, #empty { display: none !important; } #talk { display: flex !important; grid-area: 2 / 1; padding: 6px 18px 14px; }
+  .her, .room .her { display: grid; grid-area: 1 / 1; height: auto; padding: 14px 14px 4px; } #notice, .room #notice { min-height: 0; font-size: 13px; }
+  #ring > span, .room #ring > span { font-size: 25px; } #ring small { display: none; }
+  #log { padding-bottom: 6px; gap: 10px; } #log p { font-size: 15px; } #log .you { padding: 4px 12px 5px; }
+  .ask { border-width: 30px; border-image-width: 30px; margin: 0 -10px; } .ask p { font-size: 15px; } .ask div { padding-top: 10px; } .ask .solid, .ask .quiet { min-height: 38px; padding: 11px 14px 8px; font-size: 16px; }
+}
+</style>
+</head>
+<body>
+<header class="rail">
+  <p class="brand">peggy</p>
+  <nav aria-label="Peggy">
+    <button data-to="talk" aria-current="page">Talk</button>
+    <button data-to="listening">Listening</button>
+    <button data-to="thinking">Voice and thinking</button>
+    <button data-to="permissions">Permissions</button>
+    <button data-to="memory">Memory</button>
+    <button data-to="laptop">This laptop</button>
+  </nav>
+</header>
+
+<main class="her">
+  <button id="ring" aria-describedby="hint"><canvas id="weave" aria-hidden="true"></canvas>
+    <span><em id="word">Waking up</em><small id="hint"></small></span></button>
+  <div id="notice" role="status"></div>
+</main>
+
+<section class="page" id="talk" aria-label="Conversation">
+  <div id="log" aria-live="polite">
+    <div id="empty"><h2>What do you need?</h2>
+      <button class="try">What's in my D drive?</button>
+      <button class="try">Remind me to stretch in 20 minutes</button>
+      <button class="try">What's the weather in Kumasi?</button>
+      <button class="try">Who created you?</button></div>
+  </div>
+  <div class="ask" id="ask" role="alertdialog" aria-labelledby="question" hidden>
+    <p id="question"></p><div><button class="solid" id="yes">Yes, go ahead</button><button class="quiet" id="no">No</button></div></div>
+  <form class="ask" id="contact" hidden><p id="who"></p>
+    <div><input class="field" id="number" type="tel" autocomplete="off" placeholder="024 123 4567" aria-labelledby="who">
+    <button class="solid">Save</button><button type="button" class="quiet" id="skip">Not now</button></div></form>
+  <form id="form"><input class="field" id="text" autocomplete="off" maxlength="2000" aria-label="Type to Peggy" placeholder="Or type here">
+    <button class="solid">Send</button></form>
+</section>
+
+<div class="page settings" id="settings" hidden>
+  <section id="listening" hidden><h1>Listening</h1><p>How she hears you, and who she answers.</p>
+    <div class="sheet"><label class="row"><span><b>Answer when I call <span id="hey">Peggy</span></b><small>Any greeting works, or none: “Hello Peggy”, “Peg, open Excel”, “What time is it, Peggy?” The microphone stays open, and her name is recognised on this laptop.</small></span><input type="checkbox" id="wake"></label>
+      <div class="row"><b>Microphone</b><select id="mics" aria-label="Microphone"></select></div>
+      <div class="row"><span><b>Your voice</b><small id="voiceNote"></small></span><button class="quiet" id="teach">Teach her</button></div></div></section>
+  <section id="thinking" hidden><h1>Voice and thinking</h1><p>How she speaks, and where her answers come from.</p>
+    <div class="sheet"><label class="row"><span><b>Speak replies</b><small>Turn off to only read her answers.</small></span><input type="checkbox" id="speak"></label><label class="row"><span><b>Think online</b><small id="onlineNote"></small></span><input type="checkbox" id="online"></label><label class="row"><span><b>Live voice</b><small>A real conversation you can interrupt. Your voice goes to Google while it lasts.</small></span><input type="checkbox" id="live"></label></div>
+    <div class="sheet"><label class="row"><span><b>Twi</b><small id="twiNote"></small></span><input type="checkbox" id="twi"></label></div>
+    <div class="sheet"><div class="row"><span><b>Her voice</b><small id="voiceState">Tap one to hear it. She keeps the one you tapped last. All of them stay on this laptop.</small></span></div>
+      <div class="voices" id="voices" role="radiogroup" aria-label="Her voice"></div></div></section>
+  <section id="permissions" hidden><h1>Permissions</h1><p>What she may touch for you. She still asks before anything risky.</p>
+    <div class="sheet"><label class="row"><span><b>Use my screen</b><small>Find buttons, click and type in the window you have open.</small></span><input type="checkbox" id="screen"></label></div>
+    <div class="sheet"><div class="row"><span><b>WhatsApp contacts</b><small id="contactsNote"></small></span></div><ul class="kept" id="contacts"></ul></div></section>
+  <section id="memory" hidden><h1>Memory</h1><p>What she keeps between conversations.</p>
+    <div class="sheet"><div class="row"><span><b>About you</b><small id="factsNote"></small></span></div><ul class="kept" id="facts"></ul></div>
+    <div class="sheet"><label class="row"><span><b>Save conversations</b><small>Keeps what you both say in a file in her folder.</small></span><input type="checkbox" id="keep"></label></div></section>
+  <section id="laptop" hidden><h1>This laptop</h1><p>When she is around, and when she is not.</p>
+    <div class="sheet"><label class="row"><span><b>Start with Windows</b><small>Always there from the moment you log in, without opening anything. If she stops by accident, she comes back.</small></span><input type="checkbox" id="autostart"></label><label class="row"><span><b>Stay awake</b><small>Stops the laptop sleeping so she can hear you, also when it is locked. On battery Windows may still stop her a few minutes after the screen goes off.</small></span><input type="checkbox" id="awake"></label>
+      <div class="row" id="iconRow"><b>Desktop icon</b><button class="quiet" id="desktop">Add it</button></div>
+      <div class="row"><span><b>Close Peggy</b><small>She stops completely until you open her again. Closing this window does not stop her.</small></span><button class="quiet" id="quit">Close</button></div></div></section>
+</div>
+
+<dialog id="consent"><form method="dialog"><h2>Turn on live voice?</h2>
+  <p>After you call her or tap her, your voice goes to Google until the conversation ends, about 14 seconds after the last word. So do the results of what she does, such as file names. On the free tier, Google can use it to improve its products and people may review it.</p>
+  <p>Before you call her, nothing leaves the laptop. Don't use it for confidential work.</p>
+  <div><button class="solid" value="yes">Turn on live voice</button><button class="quiet" value="no">Not now</button></div></form></dialog>
+<dialog id="hands"><form method="dialog"><h2>Let her use your screen?</h2>
+  <p>She can read the names of buttons and fields in the window you're using, click them and type. When she thinks online, those names go to Google too, and on the free tier it can use them to improve its products.</p>
+  <p>She asks before she sends, deletes, pays or installs, and she never fills in passwords.</p>
+  <div><button class="solid" value="yes">Let her use my screen</button><button class="quiet" value="no">Not now</button></div></form></dialog>
+<div id="gone" hidden><b>Peggy is closed</b><p>Use her desktop icon to bring her back.</p></div>
+
+<script>
+const $ = id => document.getElementById(id), token = "{{token}}";
+let now = { state: "waking", level: 0, notice: "" }, shown = 0;
+const send = (action, value) => fetch("/do", { method: "POST", headers: { "X-Peggy": token },
+  body: JSON.stringify({ action, value }) }).catch(() => {});
+const put = (el, text) => { if (el.textContent !== text) el.textContent = text; };
+
+const WORDS = { waking: "Waking up", idle: "Tap to talk", listening: "Listening", thinking: "Thinking", speaking: "Speaking" };
+function hint(s) {
+  if (s.teach) return `line ${s.teach.step} of ${s.teach.of}`;
+  if (s.state === "idle") return !s.canListen ? "" : s.wake ? `or call me, “${s.name}”` : "or press the space bar";
+  if (s.state === "thinking" && s.doing) return s.doing;
+  if (s.state === "listening") return s.inLive ? "tap to finish" : "I'll stop when you do";
+  if (s.state === "speaking") return s.inLive ? "talk over me any time" : "tap to interrupt";
+  return "";
+}
+
+function notice(s) {
+  const t = s.teach, text = s.notice || (t ? `“${t.phrase}”` : s.inLive ? "Live. Your voice is going to Google."
+    : s.fetching != null ? `Downloading my better hearing, ${s.fetching} percent. Once only, so keep me open. Until then I may miss my name sometimes.`
+    : s.gettingVoice ? `Getting a better voice, ${s.gettingVoice[1]} percent. Once only.` : "");
+  const key = text + s.micTrouble + s.inLive, box = $("notice");
+  if (box.dataset.now === key) return;
+  box.dataset.now = key; box.classList.toggle("line", !!t && !s.notice);
+  const words = document.createElement("span"); words.textContent = text; if (s.inLive && !s.notice) words.className = "on-air";
+  box.replaceChildren(words);
+  if (s.micTrouble) { const b = document.createElement("button"); b.className = "link"; b.textContent = "Open microphone settings";
+    b.onclick = () => send("mic_settings"); box.append(b); }
+}
+
+function kept(list, items, remove) {
+  const key = items.join("\n"); if (list.dataset.now === key) return; list.dataset.now = key;
+  list.replaceChildren(...items.map(item => { const li = document.createElement("li"), t = document.createElement("span"), b = document.createElement("button");
+    t.textContent = item; b.className = "link"; b.textContent = "Remove"; b.setAttribute("aria-label", "Remove " + item); b.onclick = () => send(remove, item); li.append(t, b); return li; }));
+}
+
+function show(s) {
+  now = s;
+  for (const m of s.messages) if (m.id > shown) {
+    shown = m.id; $("empty").hidden = true;
+    const p = document.createElement("p"); p.className = m.who; p.textContent = m.text;
+    $("log").append(p); $("log").scrollTop = $("log").scrollHeight;
+  }
+  for (const [id, who, text] of [["draftYou", "you", s.draftYou], ["draft", "peggy", s.draft]]) {
+    let p = $(id);
+    if (!text) { if (p) p.remove(); continue; }
+    $("empty").hidden = true;
+    if (!p) { p = document.createElement("p"); p.id = id; p.className = who + " soft"; p.setAttribute("aria-hidden", "true"); $("log").append(p); }
+    if (p.textContent !== text) { p.textContent = text; $("log").scrollTop = $("log").scrollHeight; }
+  }
+  put($("word"), s.teach ? "Read aloud" : !s.canListen && s.state === "idle" ? "Type to me" : WORDS[s.state]);
+  put($("hint"), hint(s)); notice(s);
+
+  // Questions bring the conversation back into view.
+  if ((s.question || s.wantsNumber || s.teach) && room !== "talk") go("talk");
+  if (s.question && $("ask").hidden) { $("question").textContent = s.question; $("ask").hidden = false; $("no").focus(); }
+  if (!s.question) $("ask").hidden = true;
+  $("contact").hidden = !s.wantsNumber;
+  if (s.wantsNumber) put($("who"), `What's ${s.wantsNumber}'s phone number? It stays on this laptop.`);
+
+  if (!$("settings").hidden) settings(s);
+  if (s.closed) { $("gone").hidden = false; setTimeout(() => window.close(), 1500); }
+}
+
+function settings(s) {
+  if (!s.mics) return;      // not connected yet
+  put($("hey"), s.name);
+  for (const id of ["wake", "speak", "online", "live", "twi", "screen", "keep", "awake", "autostart"]) $(id).checked = s[id];
+  $("wake").disabled = !s.canListen; $("online").disabled = $("live").disabled = !s.canThinkOnline;
+  put($("onlineNote"), s.canThinkOnline ? "Better, faster answers from Google when there is internet." : "Needs a free key. README.md, “Making her smarter”, has the steps.");
+  const list = s.mics.join("\n");
+  if ($("mics").dataset.list !== list) { $("mics").dataset.list = list; $("mics").replaceChildren(...s.mics.map(n => new Option(n, n))); }
+  if (document.activeElement !== $("mics") && s.mic) $("mics").value = s.mic;
+  put($("teach"), s.knowsYou ? "Forget it" : "Teach her"); $("teach").disabled = !(s.canListen && s.canTeach);
+  put($("voiceNote"), s.knowsYou ? "She ignores other people calling her. This is a filter, not a lock." : "Read three lines, and she'll only answer you.");
+  $("iconRow").hidden = s.desktop;
+  put($("twiNote"), !s.twi ? "Off, because it isn\u2019t good enough yet. Turn it on to let her understand Twi." : s.twiReady ? "Speak it any time and she answers in English. The words go to Google to be understood; your voice doesn't." : "Getting ready. The first time takes a few minutes.");
+  if (!$("voices").children.length) $("voices").replaceChildren(...s.voices.map(([name, about]) => {
+    const b = document.createElement("button"), t = document.createElement("b"), i = document.createElement("small");
+    t.textContent = name; i.textContent = about; b.dataset.voice = name; b.setAttribute("role", "radio"); b.append(t, i);
+    b.onclick = () => send("voice", name); return b; }));
+  for (const b of $("voices").children) { b.setAttribute("aria-checked", b.dataset.voice === s.voice); b.disabled = !!s.gettingVoice; }
+  put($("voiceState"), s.gettingVoice ? `Getting ${s.gettingVoice[0]}, ${s.gettingVoice[1]} percent. It downloads once.`
+    : "Tap one to hear it. She keeps the one you tapped last. All of them stay on this laptop.");
+  put($("contactsNote"), s.contacts.length ? "Numbers stay on this laptop." : "None yet. Ask her to message someone, and she'll ask for the number.");
+  put($("factsNote"), s.facts.length ? "Sent with your questions when she thinks online." : "Nothing yet. Say “Remember that…” and tell her something about you.");
+  kept($("contacts"), s.contacts, "contact_remove"); kept($("facts"), s.facts, "fact_remove");
+}
+
+let room = "talk";
+function go(to) {
+  room = to; const talking = to === "talk";
+  $("talk").hidden = !talking; $("settings").hidden = talking; document.body.classList.toggle("room", !talking);
+  for (const part of $("settings").children) part.hidden = part.id !== to;
+  for (const b of rooms) b.dataset.to === to ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current");
+  if (talking) $("log").scrollTop = $("log").scrollHeight; else { settings(now); $("settings").scrollTop = 0; }
+}
+const rooms = document.querySelectorAll("nav button");
+for (const b of rooms) b.onclick = e => { go(b.dataset.to); if (e.detail) b.blur(); };      // so the space bar still talks
+
+async function follow() {
+  try {
+    const r = await fetch("/stream", { headers: { "X-Peggy": token } });
+    if (r.status === 403) return location.reload();
+    const reader = r.body.pipeThrough(new TextDecoderStream()).getReader();
+    let text = "";
+    for (;;) {
+      const { value, done } = await reader.read(); if (done) break;
+      const lines = (text += value).split("\n"); text = lines.pop();
+      for (const line of lines) if (line) show(JSON.parse(line));
+    }
+  } catch {}
+  if (!now.closed) { $("gone").hidden = false; setTimeout(async () => {
+    try { if ((await fetch("/hello")).ok) location.reload(); else follow(); } catch { follow(); } }, 2000); }
+}
+
+const talk = () => now.teach ? send("teach_cancel") : send(now.state === "speaking" && !now.inLive ? "stop" : "talk");
+$("ring").onclick = talk;
+addEventListener("keydown", e => {
+  if (e.key === "Escape") { if (room !== "talk") go("talk"); else send(now.teach ? "teach_cancel" : "stop"); }
+  if (e.code === "Space" && !e.repeat && document.activeElement === document.body) { e.preventDefault(); talk(); }
+});
+$("form").onsubmit = e => { e.preventDefault(); if ($("text").value.trim()) send("text", $("text").value); $("text").value = ""; };
+for (const b of $("empty").querySelectorAll("button")) b.onclick = () => send("text", b.textContent);
+for (const id of ["wake", "speak", "online", "keep", "awake", "autostart"]) $(id).onchange = e => send(id, e.target.checked);
+// These two explain what is shared before they turn on.
+for (const [id, box] of [["live", "consent"], ["screen", "hands"]]) {
+  $(id).onchange = e => { if (e.target.checked) { e.target.checked = false; $(box).showModal(); } else send(id, false); };
+  $(box).onclose = () => { if ($(box).returnValue === "yes") send(id, true); $(box).returnValue = ""; };
+}
+$("mics").onchange = e => { send("mic", e.target.value); e.target.blur(); };
+$("teach").onclick = () => send(now.knowsYou ? "forget_voice" : "teach");
+$("desktop").onclick = () => send("desktop", true); $("quit").onclick = () => send("quit");
+$("yes").onclick = () => send("confirm", true); $("no").onclick = () => send("confirm", false);
+$("contact").onsubmit = e => { e.preventDefault(); send("contact", { name: now.wantsNumber, number: $("number").value }); $("number").value = ""; };
+$("skip").onclick = () => send("contact_cancel");
+
+/* Her mark: three threads plaited into a P, the same one as her icon. The tail is
+   where sound enters and leaves. Threads run up it while she listens and down it
+   while she speaks. Loudness opens the plait. */
+const canvas = $("weave"), ink = canvas.getContext("2d"), THREADS = ["#f0b429", "#f3ecdc", "#e2683c"], CLOTH = "#20264f";
+const FLOW = { waking: -.5, idle: -.1, listening: -1, thinking: -2.6, speaking: 1 };   // direction and speed
+const TAIL = 1.9, LOOPS = 5.5, calm = matchMedia("(prefers-reduced-motion: reduce)");
+let flow = 0, loud = 0, run = 0, sewn = 0, before = 0, drawn = 0;
+function weave(time) {
+  requestAnimationFrame(weave);
+  if (time - drawn < (now.state === "idle" ? 48 : 30)) return;
+  const dt = Math.min(.1, (time - before) / 1000 || 0); before = drawn = time;
+  const w = canvas.clientWidth, h = canvas.clientHeight, dpr = Math.min(2, devicePixelRatio || 1);
+  if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { canvas.width = w * dpr; canvas.height = h * dpr; }
+  flow += (FLOW[now.state] - flow) * Math.min(1, dt * 5);
+  loud += (now.level - loud) * Math.min(1, dt * (now.level > loud ? 18 : 6));
+  run += dt * flow * (calm.matches ? 0 : 3);
+  sewn = calm.matches ? 1 : Math.min(1, sewn + dt / (now.state === "waking" ? 6 : .7));
+  const R = Math.min(w * .3, h / 3.65), cx = w / 2 + R * .06, cy = (h - R * (1 + TAIL + .5)) / 2 + R * 1.42;
+  const side = R * .295 * (1 + loud * .3), thick = R * .223;
+  const label = $("ring").lastElementChild; label.style.left = cx - R * .45 + "px"; label.style.top = cy + R * 1.5 + "px";
+  ink.setTransform(dpr, 0, 0, dpr, 0, 0); ink.clearRect(0, 0, w, h);
+  plait(ink, { R, cx, cy, side, thick, sewn, run: run + .5, dpr, shake: R * .05 * loud, colors: THREADS, cloth: CLOTH, tail: TAIL, turns: LOOPS });
+  if (sewn > .95) face(ink, R, cx, cy, time, dt);
+}
+/* Her face, in the loop of the P. She blinks, looks around, looks up to think,
+   and her mouth follows her voice. */
+let look = [0, 0], gaze = [0, 0], nextLook = 0, nextBlink = 2000, lid = 0;
+addEventListener("pointermove", e => { const b = canvas.getBoundingClientRect();
+  look = [Math.max(-1, Math.min(1, (e.clientX - b.left - b.width / 2) / 260)), Math.max(-1, Math.min(1, (e.clientY - b.top - b.height * .4) / 220))]; nextLook = performance.now() + 2500; });
+function face(ink, R, cx, cy, time, dt) {
+  const mood = now.state, still = calm.matches;
+  if (time > nextLook) { look = Math.random() < .5 ? [0, 0] : [Math.random() * 1.6 - .8, Math.random() - .5]; nextLook = time + 1800 + Math.random() * 3500; }
+  if (time > nextBlink) { lid = 1; nextBlink = time + 2200 + Math.random() * 4200; }
+  lid = Math.max(0, lid - dt * 6);
+  const aim = mood === "thinking" ? [.5, -.95] : mood === "listening" ? [0, 0] : look;
+  gaze = gaze.map((g, i) => g + (aim[i] - g) * Math.min(1, dt * 7));
+  const shut = mood === "waking" ? .92 : still ? 0 : Math.sin(Math.min(1, lid) * Math.PI);
+  const big = mood === "listening" ? 1.18 : mood === "thinking" ? .9 : 1, w = R * .13 * big, h = Math.max(R * .022, R * .21 * big * (1 - shut));
+  const gx = cx + R * .03 + (still ? 0 : gaze[0] * R * .1), gy = cy - R * .09 + (still ? 0 : gaze[1] * R * .08);
+  ink.fillStyle = THREADS[1];
+  for (const side of [-1, 1]) { ink.beginPath(); ink.ellipse(gx + side * R * .21, gy, w / 2, h / 2, 0, 0, 7); ink.fill(); }
+  const open = mood === "speaking" ? Math.min(1, loud * 1.5) : 0, mw = R * (mood === "thinking" ? .1 : .2), my = gy + R * .27;
+  ink.strokeStyle = ink.fillStyle = THREADS[0]; ink.lineWidth = R * .045; ink.lineCap = "round"; ink.beginPath();
+  if (open > .12) { ink.ellipse(gx, my, mw * .62, R * .03 + R * .11 * open, 0, 0, 7); ink.fill(); }
+  else { ink.moveTo(gx - mw * .7, my); ink.quadraticCurveTo(gx, my + (mood === "thinking" ? 0 : R * .09), gx + mw * .7, my); ink.stroke(); }
+}
+/* Draws the mark. Each thread is cut where it changes from under to over. */
+function plait(ink, o) {
+  const { R, cx, cy } = o, stem = R * o.tail, loop = 2 * Math.PI * R * .97, all = stem + loop, n = 420;
+  const at = (t, s) => { const d = t * all, a = Math.PI + (d - stem) / R, up = d < stem;
+    const nx = up ? -1 : Math.cos(a), ny = up ? 0 : Math.sin(a), x = up ? cx - R : cx + nx * R, y = up ? cy + stem - d : cy + ny * R;
+    const m = o.side * Math.sin(angle(t, s)) + o.shake * Math.sin(t * 40 - o.run * 4); return [x + nx * m, y + ny * m]; };
+  const angle = (t, s) => o.turns * Math.PI * 2 * t + s * Math.PI * 2 / 3 + o.run;
+  const runs = [];
+  for (let s = 0; s < 3; s++) { let line = null, was;
+    for (let i = 0; i <= n * o.sewn; i++) { const t = i / n, over = Math.sin(2 * angle(t, s)) > 0, kind = over ? 1 : 0;
+      if (kind !== was) { if (line) runs.at(-1)[4] = [at(t, s), at(Math.min(1, t + 1 / n), s)];
+        const from = line ? line.slice(-9) : []; line = [...from]; runs.push([kind, s, line, i]); was = kind; }
+      line.push(at(t, s)); } }
+  runs.sort((a, b) => b[3] - a[3]);      // a thread comes up from beneath the one before it
+  const draw = (kind, part = 1) => { for (const [k, s, line, start, more = []] of runs) if (k === kind && line.length > 1 && start < n * part) {
+    ink.beginPath(); line.forEach(([x, y], i) => i ? ink.lineTo(x, y) : ink.moveTo(x, y)); ink.lineJoin = "round";
+    ink.lineCap = "butt"; ink.strokeStyle = o.cloth; ink.lineWidth = o.thick * 1.5; ink.stroke();
+    for (const [x, y] of more) ink.lineTo(x, y);       // no gap where it dips under again
+    ink.strokeStyle = o.colors[s]; ink.lineWidth = o.thick; ink.stroke(); } };
+  draw(0); draw(1);
+  if (o.sewn > .8) {        // the loop's end passes behind the tail: clear the tail's shape, then draw it again on top
+    const px = v => Math.round(v * o.dpr) / o.dpr;      // whole screen pixels, or a line shows
+    ink.save(); ink.beginPath(); ink.rect(px(cx - R * 1.7), px(cy - R * .12), px(R * 1.32), px(R * 2.4)); ink.clip();
+    ink.strokeStyle = o.cloth; ink.lineCap = "butt"; ink.lineWidth = o.thick * 1.6; ink.beginPath();
+    for (let s = 0; s < 3; s++) for (let i = 0, end = n * (stem / all + .06); i < end; i++) ink[i ? "lineTo" : "moveTo"](...at(i / n, s));
+    ink.stroke(); ink.lineWidth = o.side * 2; ink.beginPath(); ink.moveTo(cx - R, cy + stem); ink.lineTo(cx - R, cy - R * .2); ink.stroke();
+    draw(0, .45); draw(1, .45); ink.restore();
+  }
+  ink.fillStyle = o.cloth; ink.fillRect(cx - R * 1.6, cy + stem - R * .06, R * 1.2, R * .22);          // cut the ends level
+}
+requestAnimationFrame(weave); follow();
+</script>
+</body>
+</html>

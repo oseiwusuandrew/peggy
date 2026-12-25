@@ -1,0 +1,256 @@
+# Peggy. Copyright (c) 2026 Andrew Osei-Wusu (Omega). All rights reserved.
+"""Lets Peggy see and use what is on the screen, through Windows' accessibility system.
+
+She works with named buttons and fields, not pictures. Password fields are never
+touched, and risky buttons need a yes (see RISKY).
+"""
+import re
+import time
+
+RISKY = re.compile(
+    r"\b(?:send|delete|remove|erase|discard|empty|pay|buy|purchase|order|checkout|place|submit|"
+    r"post|publish|share|install|uninstall|format|reset|transfer|withdraw|subscribe|sign|"
+    r"accept|agree|allow|authori[sz]e|approve|confirm|run|don'?t save|shut ?down|restart|"
+    r"log ?out|block|unfriend|leave)\b", re.I)
+SECRET = re.compile(r"password|passcode|\bpin\b|cvv|security code|card number|one.?time code|\botp\b",
+                    re.I)
+KINDS = {"ButtonControl": "button", "EditControl": "field", "HyperlinkControl": "link",
+         "CheckBoxControl": "checkbox", "ComboBoxControl": "list box", "ListItemControl": "item",
+         "MenuItemControl": "menu", "TabItemControl": "tab", "RadioButtonControl": "option",
+         "TreeItemControl": "item", "DocumentControl": "text area", "SplitButtonControl": "button"}
+BROWSER = re.compile(r"(?:Google Chrome|Microsoft\W*Edge|Mozilla Firefox|Brave|Opera)(?: \(.*\))?$|(?:Google Chrome|Microsoft\W*Edge)\b.*$")
+KEYS = {"enter": "{Enter}", "escape": "{Esc}", "esc": "{Esc}", "tab": "{Tab}", "up": "{Up}",
+        "down": "{Down}", "left": "{Left}", "right": "{Right}", "page down": "{PageDown}",
+        "page up": "{PageUp}", "home": "{Home}", "end": "{End}", "backspace": "{Back}",
+        "space": "{Space}", "copy": "{Ctrl}c", "paste": "{Ctrl}v", "undo": "{Ctrl}z",
+        "save": "{Ctrl}s", "select all": "{Ctrl}a", "find": "{Ctrl}f", "new tab": "{Ctrl}t",
+        "back": "{Alt}{Left}", "refresh": "{F5}", "full screen": "{F11}"}
+
+
+class Hands:
+    def __init__(self):
+        self.seen = []
+        self.window = None
+
+    @staticmethod
+    def _auto():
+        import uiautomation as auto
+
+        auto.SetGlobalSearchTimeout(2)
+        return auto
+
+    def windows(self, auto):
+        """Open windows, front one first, without Peggy's own."""
+        found = []
+        for w in auto.GetRootControl().GetChildren():
+            if w.Name and w.Name not in ("Peggy", "Peggy pop-up") and w.ControlTypeName in (
+                    "WindowControl", "PaneControl") and w.ClassName not in (
+                    "Shell_TrayWnd", "Progman", "WorkerW", "Shell_SecondaryTrayWnd"):
+                box = w.BoundingRectangle
+                if box.width() > 50 and box.height() > 50:
+                    found.append(w)
+        return found
+
+    def look(self, limit=70, seconds=5, words=False, name=""):
+        """Names what can be clicked or typed in, in the window you are using.
+
+        With words, also what is written there, for guiding you through it."""
+        auto = self._auto()
+        with auto.UIAutomationInitializerInThread():
+            open_now = self.windows(auto)
+            if not open_now:
+                return "No windows are open."
+            want = name.lower().strip()
+            self.window = next((w for w in open_now if want and want in w.Name.lower()), open_now[0])
+            self.seen = []
+            lines, stop = [], time.monotonic() + seconds
+            for control, _ in auto.WalkControl(self.window, maxDepth=22):
+                if time.monotonic() > stop or len(self.seen) >= limit:
+                    break
+                kind = KINDS.get(control.ControlTypeName)
+                name = " ".join((control.Name or "").split())[:70]
+                if words and control.ControlTypeName == "TextControl" and not control.IsOffscreen:
+                    text = " ".join((control.Name or "").split())[:300]
+                    if len(text) > 1 and not any(text in line for line in lines[-6:]):
+                        lines.append("text: " + text)
+                    continue
+                if not kind or not (name or kind == "field") or control.IsOffscreen:
+                    continue
+                self.seen.append(control)
+                note = " (secret, not for you)" if self._secret(control) else ""
+                lines.append(f"{len(self.seen)}. {kind}: {name or 'unnamed'}{note}")
+            others = ", ".join(w.Name[:40] for w in open_now[1:7])
+            return (f"Window: {self.window.Name[:80]}\n" + "\n".join(lines or ["Nothing named."])
+                    + (f"\nOther open windows: {others}" if others else ""))
+
+    def read(self, name="", seconds=5, most=900):
+        """The words in a window: (its title, its text). Fields marked secret are skipped."""
+        auto = self._auto()
+        want = name.lower().strip()
+        with auto.UIAutomationInitializerInThread():
+            open_now = self.windows(auto)
+            window = next((w for w in open_now if want and want in w.Name.lower()),
+                          None if want else (open_now or [None])[0])
+            if window is None:
+                return None, ""
+            words, stop = [], time.monotonic() + seconds
+            for control, _ in auto.WalkControl(window, maxDepth=22):
+                if time.monotonic() > stop or sum(map(len, words)) > most:
+                    break
+                if control.ControlTypeName in ("EditControl", "DocumentControl") and not self._secret(control) \
+                        and not control.IsOffscreen:          # what is written inside, such as a sticky note
+                    text = " ".join(self._written(control).split())[:600]
+                    if text:
+                        words.append(text)
+                    continue
+                if control.ControlTypeName not in ("TextControl", "HyperlinkControl", "ButtonControl",
+                                                   "ListItemControl") or control.IsOffscreen:
+                    continue
+                text = " ".join((control.Name or "").split())
+                if len(text) > 1 and not any(text in w or w in text for w in words[-6:]) and \
+                        text.lower() not in ("close", "minimize", "maximize", "restore", "menu", "close note", "new note", "saved"):
+                    words.append(text)
+            return window.Name, ". ".join(w.rstrip(".") for w in words)[:most]
+
+    @staticmethod
+    def _written(control):
+        for look in (lambda: control.GetTextPattern().DocumentRange.GetText(700), lambda: control.GetValuePattern().Value):
+            try:
+                found = look()
+                if found and found.strip():
+                    return found
+            except Exception:
+                pass
+        return ""
+
+    @staticmethod
+    def _front(window):
+        try:
+            window.SetActive()
+        except Exception:
+            window.SetFocus()
+
+    @staticmethod
+    def _secret(control):
+        try:
+            if control.ControlTypeName == "EditControl" and control.IsPassword:
+                return True
+        except Exception:
+            pass
+        return bool(SECRET.search(control.Name or "")) and control.ControlTypeName == "EditControl"
+
+    def name_of(self, number):
+        """The control's name, or None when there is no such number."""
+        if not 1 <= number <= len(self.seen):
+            return None
+        return self.seen[number - 1].Name or "unnamed"
+
+    def click(self, number):
+        auto = self._auto()
+        with auto.UIAutomationInitializerInThread():
+            control = self.seen[number - 1]
+            self._front(self.window)
+            for pattern, act in (("GetInvokePattern", "Invoke"), ("GetTogglePattern", "Toggle"),
+                                 ("GetSelectionItemPattern", "Select")):
+                try:
+                    found = getattr(control, pattern, lambda: None)()
+                    if found and getattr(found, act)(waitTime=0.3):
+                        return
+                except Exception:
+                    pass
+            control.Click(simulateMove=False, waitTime=0.3)
+
+    def type(self, number, text):
+        auto = self._auto()
+        with auto.UIAutomationInitializerInThread():
+            control = self.seen[number - 1]
+            if self._secret(control):
+                return False
+            self._front(self.window)
+            try:
+                control.SetFocus()
+            except Exception:
+                control.Click(simulateMove=False, waitTime=0.2)
+            # Braces are commands to SendKeys, so they are escaped.
+            auto.SendKeys(re.sub(r"([{}])", r"{\1}", text), interval=0.005, waitTime=0.2)
+            return True
+
+    def press(self, key):
+        auto = self._auto()
+        with auto.UIAutomationInitializerInThread():
+            front = self.windows(auto)
+            if front:
+                self._front(front[0])
+            auto.SendKeys(KEYS[key], waitTime=0.3)
+
+    def switch(self, name):
+        """Bring a window forward. Returns its title or None."""
+        auto = self._auto()
+        want = name.lower()
+        with auto.UIAutomationInitializerInThread():
+            for w in self.windows(auto):
+                if want in w.Name.lower():
+                    self._front(w)
+                    return w.Name
+        return None
+
+    def close(self, name):
+        """Ask a window to close. Unsaved work still brings up its own question."""
+        auto = self._auto()
+        want = name.lower()
+        with auto.UIAutomationInitializerInThread():
+            for w in self.windows(auto):
+                if want in w.Name.lower():
+                    pattern = w.GetWindowPattern() if hasattr(w, "GetWindowPattern") else None
+                    if pattern:
+                        title = w.Name
+                        pattern.Close()
+                        return title
+        return None
+
+    def tab(self, do, name=""):
+        """Close or reopen one browser tab, never the window. Returns the tab's title, or None."""
+        auto = self._auto()
+        want = name.lower().strip()
+        with auto.UIAutomationInitializerInThread():
+            for w in self.windows(auto):
+                if w.ClassName not in ("Chrome_WidgetWin_1", "MozillaWindowClass") or not BROWSER.search(w.Name):
+                    continue
+                title = BROWSER.sub("", w.Name).strip(" -\u2013\u2014")
+                self._front(w)
+                time.sleep(0.3)
+                if want and want not in title.lower():
+                    tab = w.TabItemControl(searchDepth=30, RegexName="(?i).*" + re.escape(want) + ".*")
+                    if not tab.Exists(maxSearchSeconds=2):
+                        continue
+                    title = tab.Name
+                    chosen = tab.GetSelectionItemPattern()
+                    if chosen:
+                        chosen.Select()
+                    else:
+                        tab.Click(simulateMove=False)
+                    time.sleep(0.4)
+                auto.SendKeys("{Ctrl}w" if do == "close" else "{Ctrl}{Shift}t", waitTime=0.3)
+                return title or "the tab"
+        return None
+
+    def press_button_in(self, window_word, button, seconds=45, pattern=False):
+        """Wait for a window with this word in its title, then press a button in it."""
+        auto = self._auto()
+        stop = time.monotonic() + seconds
+        with auto.UIAutomationInitializerInThread():
+            while time.monotonic() < stop:
+                for w in self.windows(auto)[:4]:
+                    if window_word.lower() not in w.Name.lower():
+                        continue
+                    found = w.ButtonControl(searchDepth=40, **{"RegexName" if pattern else "Name": button})
+                    if found.Exists(maxSearchSeconds=3) and found.IsEnabled:
+                        time.sleep(0.6)
+                        press = found.GetInvokePattern()
+                        if press:
+                            press.Invoke()
+                        else:
+                            found.Click(simulateMove=False)
+                        return True
+                time.sleep(1)
+        return False
