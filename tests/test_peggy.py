@@ -1613,7 +1613,7 @@ def test_says_what_is_on_the_screen_without_reading_all_of_it(rig):
 
 def test_only_one_way_to_be_called(rig):
     a = rig[0].actions
-    a.remember("The user wants to be called Misha")
+    a.remember("The user wants to be called Kwame")
     a.remember("My supervisor is Mensah")
     a.remember("The user wants to be called Omega")
     assert a.facts() == ["My supervisor is Mensah", "The user wants to be called Omega"]
