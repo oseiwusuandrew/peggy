@@ -4,7 +4,7 @@
 
 ![Peggy's window: her face is a letter P made of three plaited cords, next to a conversation where she asks before sending a WhatsApp message](docs/images/window.png)
 
-I liked Cortana. Microsoft stopped making her. Copilot annoyed me. So I built my own.
+I liked Cortana. Microsoft stopped making her. Copilot annoyed me. So I started on my own in 2024, and this is the latest version.
 
 - **Meet her:** [oseiwusuandrew.github.io/peggy](https://oseiwusuandrew.github.io/peggy/)
 - **Read the story and the technical side:** [docs/STORY.md](docs/STORY.md)
@@ -66,6 +66,6 @@ You may read this code. You may not copy, change, share, sell or present any of 
 
 ## Credits
 
-Built by Omega ([Andrew Osei-Wusu](https://github.com/oseiwusuandrew)), with Claude as the coding partner.
+Built by [Andrew Osei-Wusu](https://github.com/oseiwusuandrew) (Omega), with Claude as the coding partner.
 
 She stands on other people's work: [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), NVIDIA Parakeet, [faster-whisper](https://github.com/SYSTRAN/faster-whisper), Kokoro, Supertonic 3, WeSpeaker, [Ollama](https://ollama.com) and Qwen, LiveKit's echo removal, PySide6, ffmpeg and [Open-Meteo](https://open-meteo.com). The reading typeface is Andika by SIL, under the Open Font License. The parked Twi experiment uses Yaw by Prince Nasamu Alhassan and Meta's MMS, both for non-commercial use only.

@@ -1,6 +1,6 @@
 # I missed Cortana, so I built Peggy
 
-*By Omega (Andrew Osei-Wusu)*
+*By Andrew Osei-Wusu (Omega)*
 
 I liked Cortana. I used her for small things. She set my reminders. She opened my apps. I half remember her dealing with calls too, and she did at least [tell you on the PC when you had missed one](https://news.softpedia.com/news/windows-10-pc-users-can-now-see-missed-phone-calls-and-send-text-messages-494969.shtml). None of it was clever, and I liked it anyway, because I could just ask. Then Microsoft let her go. They [retired the Windows app in 2023](https://support.microsoft.com/cortana) and pointed everyone to Copilot.
 
@@ -10,7 +10,7 @@ I didn't want a chat box with a microphone attached. I wanted to say a name and 
 
 I had other people in my head too. Jarvis, obviously. The little assistant from the TVA in *Loki*. Sesame's Maya, because she sounds like someone and not something.
 
-So on the morning of 24 December 2026 I started building my own. By midnight she was on my laptop, answering, arguing with me, and closing the wrong window. Her name is Peggy.
+So I started on my own in 2024, when I noticed Cortana was long gone. This is the latest version. It was built on 24 December 2026, and by midnight she was on my laptop, answering, arguing with me, and closing the wrong window. Her name is Peggy.
 
 ![Peggy's window](images/window.png)
 
@@ -171,7 +171,7 @@ She doesn't hear anything when the laptop is asleep, and on battery Windows may 
 
 I didn't type most of this code. I built Peggy with Claude, Anthropic's AI, as my coding partner. I decided what she should be, tried every version on my own laptop, and was not gentle about what was wrong. Claude wrote the code, ran the tests and read the logs.
 
-I'm saying it because it is true, and because it is the interesting part. A few years ago an assistant like this needed a company. This one needed a person with a clear picture of what he missed, one laptop, and a long Christmas Eve.
+I'm saying it because it is true, and because it is the interesting part. A few years ago an assistant like this needed a company. This one needed a person with a clear picture of what he missed, one laptop, and an idea from 2024 that wouldn't go away.
 
 Microsoft had Cortana, and let her go. I have Peggy.
 

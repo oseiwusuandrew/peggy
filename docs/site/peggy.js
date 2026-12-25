@@ -230,7 +230,7 @@ const why = t => $("why").textContent = t;
 function dismiss() { pop.goal = 0; pop.mood = "idle"; bubble.classList.remove("on"); toast.classList.remove("on"); }
 function lit(on) { screen_.dataset.lit = on ? "yes" : "no"; }
 const JOBS = {
-  maker: { words: "Hey Peggy, who made you?", free: true, says: "Omega did. He built me on Christmas Eve.", clip: "maker" },
+  maker: { words: "Hey Peggy, who made you?", free: true, says: "Andrew Osei-Wusu did. He missed Cortana.", clip: "maker" },
   file: { words: "Peggy, open my thesis", says: "Opening your thesis.", clip: "thesis", why: "She looked through your folders for the name you said." },
   install: { words: "Install WhatsApp, Peggy", says: "Installing WhatsApp now. Carry on, I'll tell you when it's ready.", clip: "install", ask: "Install WhatsApp from the Microsoft Store?", why: "She asks before she installs, sends, calls, pays or deletes. The AI can't say yes for you." },
 };
@@ -292,7 +292,7 @@ function fray(time, dt) {
 
 /* ---------- voices ---------- */
 const singer = new Small($("singer")), names = document.querySelector(".names");
-for (const [name, like] of [["Clay", "Bright and lively"], ["Gold", "Clear and warm"], ["Cotton", "Soft, expressive"], ["Indigo", "Smooth, friendly"], ["Amber", "Low and calm"], ["Heart", "The most natural"], ["Bella", "Full. Omega's pick"], ["Emma", "British"], ["Classic", "Her flat first voice"]]) {
+for (const [name, like] of [["Clay", "Bright and lively"], ["Gold", "Clear and warm"], ["Cotton", "Soft, expressive"], ["Indigo", "Smooth, friendly"], ["Amber", "Low and calm"], ["Heart", "The most natural"], ["Bella", "Full. Andrew's pick"], ["Emma", "British"], ["Classic", "Her flat first voice"]]) {
   const b = document.createElement("button"), big = document.createElement("b"), small = document.createElement("small"); b.type = "button"; b.setAttribute("aria-pressed", "false"); big.textContent = name; small.textContent = like; b.append(big, small); names.append(b);
   b.onclick = async () => { const on = b.getAttribute("aria-pressed") === "true"; [...names.children].forEach(x => x.setAttribute("aria-pressed", "false")); if (on) { hush(); return; }
     if (speech.muted) mute(false); b.setAttribute("aria-pressed", "true"); await speak(name.toLowerCase(), "singer"); if (speech.who !== "singer" || !speech.audio) b.setAttribute("aria-pressed", "false"); };
