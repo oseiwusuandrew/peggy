@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<!-- Peggy. Copyright (c) 2026 Andrew Osei-Wusu (Omega). All rights reserved. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Peggy. Call her name, she answers</title>
+<meta name="description" content="Peggy is a voice assistant for Windows, made by Omega (Andrew Osei-Wusu). She answers on the lock screen, does the job on your laptop, and asks before anything risky.">
+<meta name="author" content="Andrew Osei-Wusu (Omega)">
+<meta name="theme-color" content="#20264f">
+<meta property="og:title" content="Peggy. Call her name, she answers">
+<meta property="og:description" content="A voice assistant for Windows, made by Omega (Andrew Osei-Wusu).">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://oseiwusuandrew.github.io/peggy/">
+<meta property="og:image" content="https://oseiwusuandrew.github.io/peggy/site/card.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="site/peggy.png">
+<link rel="preload" href="site/cord.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="site/andika.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site/peggy.css">
+</head>
+<body>
+<a class="skip" href="#call">Skip to the page</a>
+<canvas id="cord" aria-hidden="true"></canvas>
+
+<header class="top in">
+  <a class="brand" href="#hero" aria-label="Peggy, back to the top">peggy</a>
+  <nav aria-label="Page">
+    <a href="#call">Call her</a><a href="#sure">Hearing</a><a href="#private">Privacy</a><a href="#day">First day</a><a href="#get">Get her</a>
+  </nav>
+</header>
+
+<main>
+<section id="hero">
+  <div class="in words">
+    <h1><span>Call her name.</span> <span>She answers.</span></h1>
+    <p class="lead">Peggy is a voice assistant for Windows. She hears you even when the laptop is locked, does the job, and asks before anything risky.</p>
+    <p class="acts"><button class="solid" id="hear" type="button">Hear her say hello</button><a class="quiet" href="#get">Get her</a></p>
+  </div>
+  <div class="in face"><button id="tap" type="button" aria-label="Tap Peggy to hear her"></button></div>
+  <i class="peg" data-mark></i>
+</section>
+
+<section id="call">
+  <i class="peg r" style="top:210px"></i>
+  <div class="in">
+    <h2>Lock your laptop. Call her anyway.</h2>
+    <p class="lead">Pick something to say. This is a small copy of her in your browser, so nothing is listening to you.</p>
+    <div class="demo">
+      <div class="laptop">
+        <div class="screen" id="screen" data-lock="yes" data-lit="no">
+          <div class="desk" aria-hidden="true"><span></span><span></span><span></span></div>
+          <div class="lock"><b id="clock">12:00</b><small id="date"></small></div>
+          <div class="toast" id="toast"><b>Peggy</b><span></span></div>
+          <canvas id="pop" aria-hidden="true"></canvas>
+          <div class="bubble" id="bubble"><small></small><span></span><div class="ask" hidden><button class="solid s" type="button" id="yes">Yes, go ahead</button><button class="quiet s" type="button" id="no">No</button></div></div>
+        </div>
+        <div class="base"></div>
+      </div>
+      <div class="say">
+        <button type="button" class="try" data-say="maker">Hey Peggy, who made you?</button>
+        <button type="button" class="try" data-say="file">Peggy, open my thesis</button>
+        <button type="button" class="try" data-say="install">Install WhatsApp, Peggy</button>
+        <button type="button" class="try" data-say="about">I spoke to Peggy yesterday</button>
+        <p id="why" role="status">The laptop is locked and the screen is off.</p>
+        <p class="two"><button type="button" class="link" id="lock">Unlock the laptop</button><button type="button" class="link" id="mute" aria-pressed="false">Turn her sound off</button></p>
+      </div>
+    </div>
+  </div>
+  <i class="peg r" style="bottom:210px"></i>
+</section>
+
+<section id="sure">
+  <i class="peg l" style="top:210px"></i>
+  <div class="in">
+    <h2>She would rather ask than guess.</h2>
+    <p class="lead">Her ears give every sentence a score. Turn up the noise and see what she does with it.</p>
+    <div class="ears">
+      <canvas id="fray" aria-hidden="true"></canvas>
+      <div class="dial">
+        <label for="noise">Noise in the room</label>
+        <input type="range" id="noise" min="0" max="5" step="0.01" value="0">
+        <p class="ends"><span>Quiet</span><span>Market day</span></p>
+      </div>
+      <dl>
+        <div><dt>You said</dt><dd>Install Beach Buggy Racing from the Store</dd></div>
+        <div><dt>She heard</dt><dd id="heard"></dd></div>
+        <div><dt>How sure she is</dt><dd class="score"><b id="score"></b><span class="rule" aria-hidden="true"><i></i></span></dd></div>
+      </dl>
+      <p class="answer" id="answer" role="status"></p>
+    </div>
+    <p class="note">These are real. We played her one computer voice with more and more noise and chatter over it, and copied down what her ears wrote.</p>
+  </div>
+  <i class="peg l" style="bottom:210px"></i>
+</section>
+
+<section id="voices">
+  <i class="peg r" style="top:210px"></i>
+  <div class="in">
+    <h2>Nine voices, all living on your laptop.</h2>
+    <p class="lead">Tap a name and she says hello in it.</p>
+    <div class="sing">
+      <canvas id="singer" aria-hidden="true"></canvas>
+      <div class="names" role="group" aria-label="Her voices"></div>
+    </div>
+  </div>
+  <i class="peg r" style="bottom:210px"></i>
+</section>
+
+<section id="private">
+  <i class="peg l" style="top:210px"></i>
+  <div class="in">
+    <h2>What stays, and what goes to Google.</h2>
+    <p class="lead">It depends on how she is thinking. You choose, and you can change it any time.</p>
+    <div class="modes" role="radiogroup" aria-label="How she thinks">
+      <button type="button" role="radio" aria-checked="false" data-mode="off">Offline</button>
+      <button type="button" role="radio" aria-checked="true" data-mode="on">Think online</button>
+      <button type="button" role="radio" aria-checked="false" data-mode="live">Live voice</button>
+    </div>
+    <div class="move">
+      <svg id="threads" aria-hidden="true"></svg>
+      <div class="home"><h3>Your laptop</h3><ul id="stay"></ul></div>
+      <div class="away"><h3>Google</h3><ul id="gone"></ul></div>
+    </div>
+    <p class="note" id="modeNote" role="status"></p>
+  </div>
+  <i class="peg l" style="bottom:210px"></i>
+</section>
+
+<section id="day">
+  <i class="peg l" style="top:170px"></i>
+  <div class="in">
+    <h2>One day, four knots.</h2>
+    <p class="lead">Omega missed Cortana, and Copilot annoyed him. So on 24 December 2026 he started building his own. This is how the first evening went.</p>
+    <ol>
+      <li><time>20:59</time><i class="peg c" data-smooth></i><div><h3>She answered in the dark</h3><p>The laptop was locked and the screen was off. He called. It lit up, and she answered. That was the whole point of her.</p></div></li>
+      <li><time>21:28</time><i class="peg c" data-loop></i><div><h3>She closed all of Chrome</h3><p>He said close the tab. She closed the window, opened it again, said sorry, and did it again. Now she has a tool made only for tabs.</p></div></li>
+      <li><time>22:26</time><i class="peg c" data-loop></i><div><h3>Her Twi was terrible</h3><p>She understood him, then answered with something no Ghanaian has ever said. He laughed and switched it off. It stays off until she has a voice that deserves it.</p></div></li>
+      <li><time>22:59</time><i class="peg c" data-loop></i><div><h3>She recorded and didn't say so</h3><p>Thirteen minutes of his screen, with no sign that it was running. Now a badge with a clock stays up the whole time.</p></div></li>
+      <li><time>23:44</time><i class="peg c" data-loop></i><div><h3>She froze for a minute</h3><p>She was waiting for a yes that she couldn't hear. He shouted at her, then said sorry to a laptop. Now she never waits like that.</p></div></li>
+    </ol>
+    <p class="more"><a class="quiet dark" href="https://github.com/oseiwusuandrew/peggy/blob/main/docs/STORY.md">Read the whole story</a></p>
+  </div>
+</section>
+
+<section id="get">
+  <i class="peg l" style="top:210px"></i>
+  <div class="in">
+    <h2>Bring her home.</h2>
+    <p class="lead">She needs Windows 11, 16 GB of memory, about 10 GB of space and a microphone. No graphics card.</p>
+    <ol class="steps">
+      <li><h3>Ask Omega</h3><p>She is his, so running her needs his yes. A message is enough.</p></li>
+      <li><h3>Download and set up</h3><p>Take the ZIP from GitHub and open setup.bat. It asks your name, then fetches about 5 GB.</p></li>
+      <li><h3>Call her</h3><p>Open start.bat, switch on "Answer when I call Peggy", and say hey.</p></li>
+    </ol>
+    <p class="acts"><a class="solid" href="https://github.com/oseiwusuandrew/peggy">See her on GitHub</a><a class="quiet" href="https://www.linkedin.com/in/oseiwusuandrew">Ask Omega</a></p>
+  </div>
+  <i class="peg l" style="bottom:330px"></i>
+  <i class="peg m" style="bottom:20px"></i>
+</section>
+</main>
+
+<footer class="in">
+  <i class="peg m" data-loop style="top:0"></i>
+  <i class="peg m" data-end style="top:170px"></i>
+  <p class="made">Made by Omega</p>
+  <p>Peggy is built and owned by <a href="https://github.com/oseiwusuandrew">Andrew Osei-Wusu</a>, known as Omega, with Claude as his coding partner.</p>
+  <p>© 2026 Andrew Osei-Wusu. All rights reserved. Her name, her face, her typeface and this page are his.</p>
+</footer>
+<script src="site/peggy.js"></script>
+</body>
+</html>

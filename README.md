@@ -6,6 +6,7 @@
 
 I liked Cortana. Microsoft stopped making her. Copilot annoyed me. So I built my own.
 
+- **Meet her:** [oseiwusuandrew.github.io/peggy](https://oseiwusuandrew.github.io/peggy/)
 - **Read the story and the technical side:** [docs/STORY.md](docs/STORY.md)
 - **Everything you can say and switch on:** [docs/GUIDE.md](docs/GUIDE.md)
 

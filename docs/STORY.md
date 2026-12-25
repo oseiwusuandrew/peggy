@@ -132,6 +132,7 @@ An assistant that can press buttons can also press the wrong one. So the rules l
 | My voice, normal mode | ✓ | |
 | The words of a question, thinking online | | ✓ |
 | Names of buttons, when she works in a window | | ✓ |
+| What I told her to remember, thinking online | | ✓ |
 | File names, notes, reminders, phone notifications | ✓ | |
 | Phone numbers I type | ✓ | |
 | My voice, live mode | | ✓ |
