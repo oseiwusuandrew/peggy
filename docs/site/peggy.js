@@ -63,10 +63,15 @@ function finish(points) {                 // points: [x, y, size]. Works out nor
     return { x: p[0], y: p[1], nx: -dy / l, ny: dx / l, R: p[2], phase };
   });
 }
+function taper(line, k) {                 // a thread that gets thinner on its way
+  const l = [], r = [], out = new Path2D();
+  line.forEach((p, i) => { const a = line[Math.max(0, i - 1)], b = line[Math.min(line.length - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], w = p[2] * k / (Math.hypot(dx, dy) || 1); l.push([p[0] - dy * w, p[1] + dx * w]); r.push([p[0] + dy * w, p[1] - dx * w]); });
+  l.concat(r.reverse()).forEach((p, i) => i ? out.lineTo(...p) : out.moveTo(...p)); out.closePath(); return out;
+}
 /* o: run, from, to (samples), colors, cloth, off(i, strand) sideways push, wide(i) how open the plait is */
 function threads(ink, path, o) {
   const runs = [], from = Math.max(0, Math.floor(o.from)), to = Math.min(path.length - 1, Math.floor(o.to));
-  const at = (i, s, a) => { const p = path[i]; let m = p.R * SIDE * (o.wide ? o.wide(i) : 1) * Math.sin(a); if (o.off) m = o.off(i, s, m); return [p.x + p.nx * m, p.y + p.ny * m]; };
+  const at = (i, s, a) => { const p = path[i]; let m = p.R * SIDE * (o.wide ? o.wide(i) : 1) * Math.sin(a); if (o.off) m = o.off(i, s, m); return [p.x + p.nx * m, p.y + p.ny * m, p.R]; };
   for (let s = 0; s < 3; s++) { let line = null, was;
     for (let i = from; i <= to; i++) {
       const a = path[i].phase + s * TAU / 3 + o.run, kind = i > o.free ? was ?? 0 : Math.sin(2 * a) > 0 ? 1 : 0, xy = at(i, s, a);
@@ -76,9 +81,10 @@ function threads(ink, path, o) {
   runs.sort((a, b) => b.i - a.i);         // a thread comes up from beneath the one before it
   ink.lineJoin = "round";
   for (const kind of [0, 1]) for (const r of runs) if (r.kind === kind && r.line.length > 1) {
+    if (Math.abs(r.line[0][2] - r.line.at(-1)[2]) > .15) { ink.fillStyle = o.cloth; ink.fill(taper(r.line, THICK * .75)); if (r.line.more) r.line.push(r.line.more); ink.fillStyle = o.colors[r.s]; ink.fill(taper(r.line, THICK / 2)); continue; }
     ink.beginPath(); r.line.forEach((p, i) => i ? ink.lineTo(p[0], p[1]) : ink.moveTo(p[0], p[1]));
     ink.lineCap = "butt"; ink.strokeStyle = o.cloth; ink.lineWidth = r.R * THICK * 1.5; ink.stroke();
-    if (r.line.more) ink.lineTo(...r.line.more);
+    if (r.line.more) ink.lineTo(r.line.more[0], r.line.more[1]);
     ink.lineCap = o.round && !r.line.more ? "round" : "butt"; ink.strokeStyle = o.colors[r.s]; ink.lineWidth = r.R * THICK; ink.stroke();
   }
 }
@@ -96,8 +102,8 @@ function over(ink, path, a, b, o) {
   if (aside.width < W || aside.height < H) { aside.width = Math.max(aside.width, W); aside.height = Math.max(aside.height, H); }
   const pen = aside.getContext("2d"); pen.setTransform(1, 0, 0, 1, 0, 0); pen.clearRect(0, 0, W, H); pen.setTransform(k, 0, 0, k, T.e - X, T.f - Y);
   threads(pen, path, { ...o, from: Math.max(o.from, a - 20), to: Math.min(o.to, b + 20) });
-  ink.save(); ink.clip(band(a, b, .5)); ink.setTransform(1, 0, 0, 1, 0, 0); ink.fillStyle = o.cloth;
-  pen.globalCompositeOperation = "destination-over"; pen.setTransform(1, 0, 0, 1, 0, 0); pen.fillStyle = o.cloth; pen.fillRect(0, 0, W, H); pen.globalCompositeOperation = "source-over";
+  ink.save(); ink.clip(band(a, b, .56)); ink.setTransform(1, 0, 0, 1, 0, 0); ink.fillStyle = o.cloth;
+  pen.globalCompositeOperation = "destination-over"; pen.fillStyle = o.cloth; pen.fill(band(a, b, .42)); pen.globalCompositeOperation = "source-over";
   ink.drawImage(aside, 0, 0, W, H, X, Y, W, H); ink.restore();
 }
 const aside = document.createElement("canvas");
