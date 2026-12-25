@@ -20,7 +20,7 @@ from .log import log
 ADDRESS = ("wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage."
            "v1beta.GenerativeService.BidiGenerateContent")
 OUT = 24000
-QUIET = 14             # seconds of silence before she stops listening
+QUIET = 20             # seconds of silence before she stops listening, and longer after a question of hers
 YES = re.compile(r"\b(?:yes|yeah|yep|yup|sure|ok|okay|go ahead|do it|send it|confirm|correct|please do)\b",
                  re.I)
 NO = re.compile(r"\b(?:no|nope|don'?t|do not|stop|wait|cancel|never ?mind|not yet)\b", re.I)
@@ -35,7 +35,8 @@ You can act on the laptop with your tools. When asked for something, work out th
 and carry on until it is really done, checking each result. If one way fails, try another before
 giving up. Prefer a direct tool (open, send_whatsapp, set_reminder) over clicking. To work inside
 an app, use look_at_window, then click or type_text, then look again to check it worked.
-Never say something is done unless a tool result says so. Call the tool first without talking, then speak
+Never say something is done, copied, pasted, saved or downloading unless a tool result says so. Started is not
+finished, and if you can't see how it is going, say that. Call the tool first without talking, then speak
 once, about the result. Never say the same thing twice. For the weather where the user is, call weather
 with: here.
 
@@ -46,7 +47,9 @@ If the user shares something lasting about themselves, call remember without mak
 When the user clearly says bye or tells you to go, call end_conversation. Praise, thanks or "okay" is not
 goodbye: stay and wait. If they tell you to close, exit, quit or turn off yourself, call shut_down. If they want live voice, "live" or "Google live"
 switched off, call switch_off_live. A tab is not a window: close_tab closes one tab.
-Never say a phone number, and never ask for one aloud.
+Never say a phone number, and never ask for one aloud. You don't download videos or music from YouTube or
+other streaming sites, and you never suggest a site that does. Say so once, kindly, and mention the download
+button in YouTube's own app instead. Never get past a browser's security warning.
 It is {now}."""
 
 
@@ -184,7 +187,7 @@ class Live:
         now = time.strftime("%H:%M on %A %d %B %Y")
         problem = "no live model is set"
         for model in cfg.get("models", ["gemini-4-live", "gemini-3.8-live"]):
-            for search in (True, False):
+            for search in (True, False) if time.monotonic() > self.session.no_search else (False,):
                 tools = [{"functionDeclarations": declarations()}]
                 if search:
                     tools.insert(0, {"googleSearch": {}})
@@ -207,6 +210,8 @@ class Live:
                     if first is not None and "setupComplete" in first:
                         log.info("live: connected to %s, web search %s", model, search)
                         socket.settimeout(0.5)
+                        if not search:         # it said no to searching, so don't lose a second on that each time
+                            self.session.no_search = max(self.session.no_search, time.monotonic() + 3600)
                         return socket
                     problem = f"closed: {getattr(socket, 'why', '')}"
                     socket.close()
@@ -276,7 +281,9 @@ class Live:
                 if self.leaving and time.monotonic() > self.leaving and time.monotonic() - self.last_voice > 1.2 and not self.player.busy and self.held is None:
                     log.info("live: she left")
                     break
-                if time.monotonic() - self.last_sound > QUIET and not self.session.question:
+                self._news()
+                asked = bool(self.earlier) and self.earlier[-1].rstrip().endswith("?")
+                if time.monotonic() - self.last_sound > QUIET * (1.6 if asked else 1) and not self.session.question:
                     log.info("live: quiet, so I stopped listening")
                     break
         except Exception as error:
@@ -287,6 +294,24 @@ class Live:
                 time.sleep(0.1)        # let her finish saying goodbye
             self._flush()
             self.close()
+
+    def _news(self):
+        """Something finished in the background, or a reminder is due. Her laptop voice says it, between your words."""
+        now = time.monotonic()
+        if self.player.busy or self.said.strip() or self.replied or now - self.last_voice < 1.5:
+            return
+        jobs = self.session.jobs
+        with jobs.mutex:
+            text = next((value for job, value in jobs.queue if job == "tell"), None)
+            if text is not None:
+                jobs.queue.remove(("tell", text))
+        if text is None:
+            due = self.session.peggy.actions.reminders.due()
+            text = " ".join("Your timer is done." if r["what"] == "your timer" else f"Reminder: {r['what']}." for r in due) or None
+        if text is not None:
+            log.info("live: told you some news")
+            self.session.aloud(text, self.player)
+            self.last_sound = time.monotonic()
 
     def _pump(self):
         while self.running:

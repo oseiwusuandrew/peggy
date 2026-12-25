@@ -48,7 +48,10 @@ WHEN = re.compile(
     r"\b|\btonight\b", re.I)
 
 
-def remind(rest, actions):
+NOTHING_MUCH = re.compile(r"(?:nothing|no|anything|just remind me|just the reminder)", re.I)
+
+
+def remind(rest, actions, empty=""):
     """Splits "to call Kofi in 10 minutes" into what and when. None if there's no time."""
     from .when import understand
 
@@ -56,7 +59,7 @@ def remind(rest, actions):
     for m in WHEN.finditer(rest):
         if understand(m[0]):
             what = (rest[:m.start()] + " " + rest[m.end():]).strip(" ,.")
-            return actions.set_reminder(re.sub(r"\s+", " ", what), m[0])
+            return actions.set_reminder(re.sub(r"\s+", " ", what) or empty, m[0])
     return actions.set_reminder(rest, "")
 
 
@@ -136,6 +139,13 @@ def route(text, actions):
     if match(r"(?:what(?:'s| is)|how(?:'s| is))? ?the weather(?: like)?(?: today| now| outside| here)*"
              r"|(?:will|is) it (?:going to )?rain(?:ing)?(?: today| here| outside)*"):
         return actions.weather("")
+    if actions.untitled:                      # "What should I remind you about?" "To call Kofi."
+        when, actions.untitled = actions.untitled, None
+        if match(r"(?:never ?mind|cancel|forget it)"):
+            return "Okay, no reminder."
+        if len(t.split()) < 14 and not match(r"(?:open|close|play|stop|search|what|who|how|lock) ?.*"):
+            what = re.sub(r"^(?:remind me |it's |just )?(?:to |about |that )?", "", text.strip(" ."), flags=re.I)
+            return actions.set_reminder("your reminder" if NOTHING_MUCH.fullmatch(what.strip()) else what, when)
     if actions.unfinished:                    # "When should I remind you?" "In ten minutes."
         what, actions.unfinished = actions.unfinished, None
         if len(t.split()) < 7 and WHEN.search(t):
@@ -152,9 +162,9 @@ def route(text, actions):
     m = match(r"(?:put (?:it )?in (?:my|your) mind|keep (?:it )?in (?:my |your )?mind|don't let me forget)(?: that| to)? (.+)")
     if m and WHEN.search(m[1]):
         return remind(original(m), actions)
-    m = match(r"(?:remind me|set (?:a |an )?(?:reminder|alarm|timer))\b(.*)")
+    m = match(r"(?:remind me|set (?:a |an |the |my )?(?:reminder|alarm|timer))\b(.*)")
     if m:
-        return remind(original(m), actions)
+        return remind(original(m), actions, "" if re.search(r"timer|alarm", t[:m.start(1)]) else "reminder")
     if match(r"(?:what are|what's|what is|list|read)?\s*(?:on )?(?:my )?reminders"):
         return actions.list_reminders()
     if match(r"(?:clear|cancel|remove|delete) (?:all )?(?:my |the )?(?:reminders?|alarms?|timers?)"):
@@ -185,6 +195,8 @@ def route(text, actions):
     m = match(r"(?:play|put on)(?: me| for me)? (.+? by .+?)(?: (?:on|from) youtube)?(?: for me)?")
     if m:
         return actions.play_song(original(m))
+    if match(r"(?:i want you to |can you )?skip (?:all )?(?:the |this |that |these )?ads?(?: please| for me)?"):
+        return actions.skip_ad()
     m = match(r"(pause|resume|next|previous|skip)(?: the| this)?(?: song| music| video| track"
               r"| movie)?")
     if m:

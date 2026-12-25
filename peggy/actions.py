@@ -73,6 +73,9 @@ _CACHE = {}
 TOWNS = {"we also": "Sefwi Wiawso", "wiawso": "Sefwi Wiawso", "sefwi": "Sefwi Wiawso", "bekwai": "Sefwi Bekwai"}
 MEANT = {"bb racing": "Beach Buggy Racing", "b b racing": "Beach Buggy Racing", "b.b. racing": "Beach Buggy Racing",
          "bebe racing": "Beach Buggy Racing", "big battery racing": "Beach Buggy Racing"}
+NOTHING = re.compile(r"(?:a |an |the |my )?(?:reminder|remind(?: me)?|something|anything|nothing given|unspecified|not specified|"
+                     r"unknown|none|n/?a|ask)", re.I)
+BROWSERS = {"brave": "brave.exe", "edge": "msedge.exe", "chrome": "chrome.exe", "firefox": "firefox.exe"}
 STORE = {"Beach Buggy Racing": "9WZDNCRDV0L0"}         # apps whose Store number is known
 THAT_ONE = re.compile(r"(?:it|this|that|them|now|please|the (?:app|game)|(?:it|this|that) (?:now|please|for me)|(?:this|that) (?:one|app|game)"
                       r"|(?:the )?first(?: one)?|the button|)", re.I)
@@ -152,6 +155,9 @@ class Actions:
         self.hands = Hands()
         self.contacts_file = (self.home if home else ROOT) / "contacts.json"
         self.unfinished = None          # a reminder that still needs a time
+        self.untitled = None            # a reminder that still needs a subject
+        self.installing = {}            # app: how far it is, in words
+        self.browser = ("", 0.0)        # the one you asked for, and when
         self.refused = False            # something needed an unlocked laptop
         self.asked_town = False         # "Which town are you in?"
         self.town_file = (self.home if home else ROOT) / "town.json"
@@ -219,6 +225,9 @@ class Actions:
         app = self.match_app(bare)
         if app:
             system.launch_app(self.apps()[app])
+            exe = next((e for word, e in BROWSERS.items() if word in app.lower()), None)
+            if exe:                       # "open Brave and search for..."
+                self.browser = (exe, time.monotonic())
             self.results = []              # "the first one" no longer means that old list
             return f"Opening {app}."
         if bare in SITES:
@@ -302,6 +311,16 @@ class Actions:
         return "\n".join(f"  {i}. {n if len(n) < 56 else n[:34] + '...' + n[-18:]}"
                          for i, n in enumerate(names, 1))
 
+    def _browse(self, url):
+        """Your usual browser, or the one you asked for in the last ten minutes."""
+        exe, when = self.browser
+        if exe and time.monotonic() - when < 600:
+            try:
+                return os.startfile(exe, arguments=url)
+            except (OSError, AttributeError) as error:
+                log.info("browser: %r", error)
+        webbrowser.open(url)
+
     @needs_unlock
     def open_website(self, address):
         url = address.strip()
@@ -310,12 +329,12 @@ class Actions:
         parts = urlparse(url)
         if parts.scheme not in ("http", "https") or "." not in (parts.hostname or ""):
             return "That doesn't look like a web address."
-        webbrowser.open(url)
+        self._browse(url)
         return f"Opening {parts.hostname.removeprefix('www.')}."
 
     @needs_unlock
     def search_web(self, query):
-        webbrowser.open("https://www.google.com/search?q=" + quote_plus(query))
+        self._browse("https://www.google.com/search?q=" + quote_plus(query))
         return f"Searching the web for {query}."
 
     # ---- files
@@ -507,6 +526,26 @@ class Actions:
         system.tap_key(code)
         return "Okay."
 
+    @needs_unlock
+    def skip_ad(self):
+        off = self._screen()
+        if off:
+            return off
+        if self.hands.skip_ad():
+            return "Skipped the ad."
+
+        def wait():
+            for _ in range(12):
+                time.sleep(2)
+                try:
+                    if self.hands.skip_ad():
+                        return log.info("ad: skipped when its button came")
+                except Exception as error:
+                    log.info("ad: %r", error)
+            log.info("ad: no skip button came")
+        threading.Thread(target=wait, daemon=True).start()
+        return "There's no Skip button yet. I'll press it if one comes. Some ads can't be skipped."
+
     def screenshot(self):
         if system.is_locked():
             return "Your laptop is locked. Unlock it first."
@@ -599,6 +638,9 @@ class Actions:
             return "When should I remind you? Say something like in 10 minutes, or at 5 pm."
         what = re.sub(r"^(?:['\u2019]?s?['\u2019]? ?time\b)?\W*(?:(?:to|that|about)\s+)?", "", what.strip(" .,")).strip(" .,'\u2019")
         what = re.sub(r"\s*['\u2019]s?\s*time$|\s*['\u2019]$", "", what) or "your timer"
+        if NOTHING.fullmatch(what):              # a reminder about "reminder" helps nobody
+            self.untitled = None if self.in_live else when
+            return "What should I remind you about?"
         self.reminders.add(what, time_)
         return f"Okay. I'll remind you {spoken(time_)}" + (f": {what}." if what != "your timer" else ".")
 
@@ -944,6 +986,10 @@ class Actions:
         return []
 
     def _install(self, title, code):
+        def news(state, text):
+            self.installing[title] = state
+            self.tell(text)
+
         def there():
             self._apps = None
             want = " ".join(words(title))
@@ -961,8 +1007,10 @@ class Actions:
                      "failed: " + " ".join(out.split())[-160:])
             if worked or here:
                 self._apps = None
-                return self.tell(f"{title} is {'already here' if here else 'installed'}. Say open {title} to start it.")
+                return news("installed", f"{title} is {'already here' if here else 'installed'}. Say open {title} to start it.")
             # The other way: its own page, and press the button you already said yes to.
+            self.installing[title] = ("not installing yet. Windows' own tool refused it, so its Store page is open and I'm looking "
+                                      "for the Install button. The Store has to stay open for this")
             system.open_link("ms-windows-store://pdp/?productid=" + code)
             try:
                 pressed = self.hands.press_button_in("Store", r"(?i)(?:install|get|free)(?! help)\b.*", 40, pattern=True)
@@ -971,15 +1019,27 @@ class Actions:
                 pressed = False
             log.info("store: button %s", "pressed" if pressed else "not found")
             if not pressed:
-                return self.tell(f"I opened {title} in the Store, but I couldn't press its button. Press Get or Install there.")
-            self.tell(f"I pressed Install on {title}. It's downloading, and I'll tell you when it's ready.")
+                return news("not installed. I couldn't press its button in the Store, so the user has to press Get or Install there",
+                            f"{title} isn't installing. I couldn't press its button in the Store. Press Get or Install there.")
+            news("downloading. The Install button was pressed. I can't see a percentage",
+                 f"I pressed Install on {title}. It's downloading, and I'll tell you when it's ready.")
             for _ in range(90):                     # up to fifteen minutes
                 time.sleep(10)
                 if there():
-                    return self.tell(f"{title} is installed. Say open {title} to start it.")
-            self.tell(f"{title} still isn't installed. Have a look at the Store page, it may need you to sign in.")
+                    return news("installed", f"{title} is installed. Say open {title} to start it.")
+            news("not installed after fifteen minutes", f"{title} still isn't installed. Have a look at the Store page, it may need you to sign in.")
+        self.installing[title] = "being tried. It has not started downloading yet"
         threading.Thread(target=work, daemon=True).start()
+        if self.in_live:
+            return (f"Trying to install {title}. It is not downloading yet and it may fail, so say only that you are trying. "
+                    "The laptop tells the user itself when it works or fails. If they ask how it is going, call install_status.")
         return f"Installing {title} now. Carry on, I'll tell you when it's ready."
+
+    def install_status(self):
+        """How far the installs are, from what really happened."""
+        if not self.installing:
+            return "I'm not installing anything."
+        return " ".join(f"{title} is {state}." for title, state in list(self.installing.items())[-3:])
 
     # ---- staying with you through something
     def guide(self, goal, window):
@@ -1137,7 +1197,7 @@ class Actions:
                 page, timeout=6, headers={"User-Agent": "Mozilla/5.0", "Accept-Language": "en"}).text)
         except requests.RequestException:
             found = None
-        webbrowser.open(f"https://www.youtube.com/watch?v={found[1]}" if found else page)
+        self._browse(f"https://www.youtube.com/watch?v={found[1]}" if found else page)
         return f"Playing {song} on YouTube." if found else f"I opened YouTube's results for {song}. Pick the one you want."
 
     # ---- notes
@@ -1174,7 +1234,9 @@ TOOLS = [
                "or number 4 from the list on screen"),
     _tool("install_app", "Find an app or game in the Microsoft Store and install it. It does everything, "
           "and asks the user first", name="Name of the app or game"),
-    _tool("search_web", "Search the web in the browser", query="Search words"),
+    _tool("install_status", "How an install is really going. Always use it when the user asks whether an app is downloaded, "
+          "installed or how far it is"),
+    _tool("search_web", "Search the web in the browser. For something on YouTube use play_song", query="Search words"),
     _tool("find_files", "Find files on the laptop by name", query="Words in the file name"),
     _tool("remember", "Keep a lasting fact about the user, their people or their preferences",
           fact="One short sentence, such as: My supervisor is Dr. Mensah"),
@@ -1217,12 +1279,13 @@ TOOLS = [
     _tool("list_folder", "Say what is inside a folder or drive",
           place="For example D drive, Downloads, or a folder's name"),
     _tool("set_reminder", "Remind the user of something, or set a timer or alarm",
-          what="What to remind them of", when="For example in 10 minutes, or tomorrow at 9 am"),
+          what="What to remind them of, in their words. If they didn't say, write: ask", when="For example in 10 minutes, or tomorrow at 9 am"),
     _tool("list_reminders", "Say which reminders are set"),
     _tool("weather", "Get the current weather and forecast for a town",
           place="The town the user named. If they named none, write: here. Never guess one"),
     _tool("media", "Control music or video that is playing",
           change="play, pause, next or previous"),
+    _tool("skip_ad", "Press the Skip button of an ad on YouTube. Use this, not media, when the user wants an ad skipped"),
     _tool("record_screen", "Start a video recording of the whole screen", voice="yes to record the user's voice "
           "too, otherwise no"),
     _tool("stop_recording", "Stop the screen recording and save it"),

@@ -343,3 +343,39 @@ def test_a_program_is_asked_about_without_freezing(world, tmp_path):
         say(**call("end_conversation")); answer()
     seen = talk(script)
     assert seen["answers"][0].startswith("NEEDS YES") and time.monotonic() - began < 10
+
+
+def test_news_and_reminders_reach_you_during_the_talk(world):
+    from datetime import datetime, timedelta
+    s, talk, opened, sent = world
+    said = []
+    s.aloud = lambda text, player: said.append(text)
+    s.jobs.put(("tell", "Spotify is installed."))
+    s.peggy.actions.reminders.add("call Kofi", datetime.now() - timedelta(seconds=1))
+    talk(lambda send, answer: time.sleep(1.2))
+    assert said == ["Spotify is installed.", "Reminder: call Kofi."] and not s.jobs.qsize()
+
+
+def test_she_waits_longer_after_her_own_question(world, monkeypatch):
+    s, talk, opened, sent = world
+    monkeypatch.setattr(live, "QUIET", .8)
+
+    def how_long(words):
+        start = time.monotonic()
+        talk(lambda send, answer: (send(**spoke(words)), send(serverContent={"turnComplete": True})))
+        return time.monotonic() - start
+    assert how_long("How can I help you?") > how_long("All done.") + .3
+
+
+def test_search_refused_once_is_not_tried_again(world):
+    s, talk, opened, sent = world
+    assert len(talk(lambda send, answer: None, refuse=1)["setups"]) == 2
+    assert len(talk(lambda send, answer: None)["setups"]) == 1
+
+
+def test_an_install_is_never_called_downloading_before_it_is(world, monkeypatch):
+    s, talk, opened, sent = world
+    a = s.peggy.actions
+    monkeypatch.setattr(A.threading, "Thread", lambda target, daemon: type("T", (), {"start": lambda self: None})())
+    a.in_live = True
+    assert "not downloading yet" in a._install("Spotify", "X") and "not started downloading" in a.install_status()

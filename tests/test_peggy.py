@@ -1512,3 +1512,44 @@ def test_on_a_friends_laptop_she_knows_who_is_who(tmp_path, monkeypatch):
     s.cfg = {**s.cfg, "owner": "Kofi"}
     about = s.about_now()
     assert "talking to Kofi, who did not build you" in about and "Osei-Wusu, who built you" in about
+
+
+def test_a_failed_install_says_so(rig, monkeypatch):
+    a = rig[0]
+    told = []
+    monkeypatch.setattr(A.time, "sleep", lambda s: None)
+    monkeypatch.setattr(system, "winget", lambda *args, seconds=60: (False, "No package found"), raising=False)
+    monkeypatch.setattr(system, "open_link", lambda link: None, raising=False)
+    monkeypatch.setattr(A.threading, "Thread", lambda target, daemon: type("T", (), {"start": lambda self: target()})())
+    a.actions.tell = told.append
+    a.actions.hands.press_button_in = lambda *args, **more: False
+    a.actions._install("Beach Buggy Racing", "9W")
+    assert "isn't installing" in told[0] and "not installed" in a.actions.install_status()
+
+
+def test_reminder_needs_a_subject(rig):
+    a = rig[0]
+    assert a.reply("Set the reminder at 5 pm") == "What should I remind you about?"
+    assert not a.actions.reminders.all
+    a.reply("To call Kofi")
+    assert a.actions.reminders.all[0]["what"] == "call Kofi"
+    assert a.actions.set_reminder("Reminder", "at 5 pm") == "What should I remind you about?"
+
+
+def test_skips_an_ad_with_its_own_button(rig):
+    import re
+    from peggy import hands
+    a = rig[0]
+    a.actions.screen_allowed, a.actions.hands.skip_ad = True, lambda: True
+    for said in ("Skip the ad", "I want you to skip the ads", "skip all the ads"):
+        assert a.reply(said) == "Skipped the ad.", said
+    for name, fits in (("Skip", True), ("Skip Ads", True), ("Skip Ad", True), ("Skip navigation", False)):
+        assert bool(re.match(hands.SKIP, name)) is fits
+
+
+def test_uses_the_browser_you_asked_for(rig, monkeypatch):
+    a, used = rig[0], []
+    monkeypatch.setattr(A.os, "startfile", lambda exe, arguments="": used.append((exe, arguments)), raising=False)
+    a.actions.browser = ("brave.exe", A.time.monotonic())
+    a.actions.search_web("harp")
+    assert used[0][0] == "brave.exe" and "harp" in used[0][1]

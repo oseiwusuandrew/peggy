@@ -7,6 +7,8 @@ touched, and risky buttons need a yes (see RISKY).
 import re
 import time
 
+from .log import log
+
 RISKY = re.compile(
     r"\b(?:send|delete|remove|erase|discard|empty|pay|buy|purchase|order|checkout|place|submit|"
     r"post|publish|share|install|uninstall|format|reset|transfer|withdraw|subscribe|sign|"
@@ -18,6 +20,7 @@ KINDS = {"ButtonControl": "button", "EditControl": "field", "HyperlinkControl": 
          "CheckBoxControl": "checkbox", "ComboBoxControl": "list box", "ListItemControl": "item",
          "MenuItemControl": "menu", "TabItemControl": "tab", "RadioButtonControl": "option",
          "TreeItemControl": "item", "DocumentControl": "text area", "SplitButtonControl": "button"}
+SKIP = r"(?i)^\s*skip(?: ?ads?)?\s*$"         # not "Skip navigation"
 BROWSER = re.compile(r"(?:Google Chrome|Microsoft\W*Edge|Mozilla Firefox|Brave|Opera)(?: \(.*\))?$|(?:Google Chrome|Microsoft\W*Edge)\b.*$")
 KEYS = {"enter": "{Enter}", "escape": "{Esc}", "esc": "{Esc}", "tab": "{Tab}", "up": "{Up}",
         "down": "{Down}", "left": "{Left}", "right": "{Right}", "page down": "{PageDown}",
@@ -240,17 +243,51 @@ class Hands:
         stop = time.monotonic() + seconds
         with auto.UIAutomationInitializerInThread():
             while time.monotonic() < stop:
-                for w in self.windows(auto)[:4]:
-                    if window_word.lower() not in w.Name.lower():
-                        continue
-                    found = w.ButtonControl(searchDepth=40, **{"RegexName" if pattern else "Name": button})
-                    if found.Exists(maxSearchSeconds=3) and found.IsEnabled:
-                        time.sleep(0.6)
-                        press = found.GetInvokePattern()
-                        if press:
-                            press.Invoke()
-                        else:
-                            found.Click(simulateMove=False)
+                try:
+                    if self._press_in(auto, window_word, button, pattern):
                         return True
+                except Exception as error:       # a page that is still loading, or a window that just closed
+                    log.info("button: %r", error)
                 time.sleep(1)
+            try:
+                for w in self.windows(auto)[:6]:
+                    if window_word.lower() in w.Name.lower():
+                        log.info("button: none fits. There are: %s", [c.Name[:30] for c, _ in auto.WalkControl(w, maxDepth=30)
+                                 if c.ControlTypeName == "ButtonControl" and c.Name][:25])
+            except Exception:
+                pass
+        return False
+
+    def _press_in(self, auto, window_word, button, pattern):
+        for w in self.windows(auto)[:6]:
+            if window_word.lower() not in w.Name.lower():
+                continue
+            found = w.ButtonControl(searchDepth=40, **{"RegexName" if pattern else "Name": button})
+            if found.Exists(maxSearchSeconds=3) and found.IsEnabled:
+                time.sleep(0.6)
+                press = found.GetInvokePattern()
+                if press:
+                    press.Invoke()
+                else:
+                    found.Click(simulateMove=False)
+                return True
+        return False
+
+    def skip_ad(self):
+        """Press YouTube's own Skip button if it is showing. True if it was there."""
+        auto = self._auto()
+        with auto.UIAutomationInitializerInThread():
+            for w in self.windows(auto):
+                if w.ClassName not in ("Chrome_WidgetWin_1", "MozillaWindowClass") or "youtube" not in w.Name.lower():
+                    continue
+                button = w.ButtonControl(searchDepth=45, RegexName=SKIP)
+                if button.Exists(maxSearchSeconds=1):
+                    press = button.GetInvokePattern()
+                    if press:
+                        press.Invoke()
+                        time.sleep(0.8)
+                    if not press or button.Exists(maxSearchSeconds=0.5):
+                        self._front(w)
+                        button.Click(simulateMove=False)
+                    return True
         return False

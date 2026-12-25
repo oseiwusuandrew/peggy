@@ -85,6 +85,7 @@ class Session:
         self.peggy = Assistant(cfg, self.confirm, home)
         self.peggy.actions.screen_allowed = self.settings["screen"]
         self.peggy.actions.country = str(cfg.get("country_code", "233"))
+        self.no_search = 0.0           # until when Live talks without searching the web, because Google refused it
         self.peggy.actions.tell = lambda text: self.jobs.put(("tell", text))
         self.peggy.actions.change_voice = self.change_voice
         self.peggy.actions.recorder.lost = lambda: self.jobs.put(("recorded", True))
@@ -1002,7 +1003,7 @@ class Session:
         actions = self.peggy.actions
         self.partial = None
         if self.ears.names.asks.match(text) and len(text.split()) > 1:
-            actions.message_for = actions.unfinished = None
+            actions.message_for = actions.unfinished = actions.untitled = None
             actions.asked_town = False
 
     def _asked(self):
