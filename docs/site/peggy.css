@@ -135,7 +135,7 @@ footer .peg.m { left: 50%; }
   body { font-size: 17px; }
   section { padding: 130px 20px 130px 68px; } .peg.l, .peg.r { left: 32px; right: auto; }
   .peg[style*="top"] { top: 120px !important; } footer .peg[data-loop] { top: 0 !important; } footer .peg[data-end] { top: 130px !important; }
-  .top { padding: 18px 20px 0; } nav a { display: none; } nav a:last-child { display: block; }
+  .top { padding: 18px 20px 0; } nav a { display: none; } nav a:nth-last-child(-n+2) { display: block; }
   #hero { grid-template-columns: 1fr; grid-template-rows: auto minmax(300px, 1fr); padding: 92px 20px 30px; gap: 10px; min-height: max(100svh, 720px); } #hero .acts { margin-top: 26px; gap: 18px; } #hero .lead { margin-top: 14px; }
   .demo, .sing, .move { grid-template-columns: minmax(0, 1fr); } .screen { border-width: 7px; aspect-ratio: 1 / 1; max-height: 480px; width: 100%; } .base { margin: 0; } #pop { width: 64%; height: 56%; } .bubble { font-size: 15px; max-width: 90%; right: 5%; bottom: 53%; transform-origin: 70% 100%; padding: 9px 14px; } .toast { font-size: 14px; } .s { font-size: 14px; padding: 10px 11px 7px; } .ask { gap: 11px; }
   dl { grid-template-columns: 1fr; gap: 18px; margin-top: 28px; } #heard { min-height: 1.4em; } #fray { height: 130px; } .answer { padding: 18px 20px 15px; min-height: 5em; }
