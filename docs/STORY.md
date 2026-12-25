@@ -10,7 +10,7 @@ I didn't want a chat box with a microphone attached. I wanted to say a name and 
 
 I had other people in my head too. Jarvis, obviously. The little assistant from the TVA in *Loki*. Sesame's Maya, because she sounds like someone and not something.
 
-The idea goes back to 2024, when I noticed Cortana was long gone and began planning one of my own. I built this version on 24 December 2026, and by midnight she was on my laptop, answering, arguing with me, and closing the wrong window. Her name is Peggy.
+The idea goes back to 2024, when I noticed Cortana was long gone and began planning one of my own. The latest version of her was built on 24 December 2026, and by midnight she was on my laptop, answering, arguing with me, and closing the wrong window. Her name is Peggy.
 
 ![Peggy's window](images/window.png)
 

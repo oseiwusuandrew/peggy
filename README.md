@@ -4,7 +4,7 @@
 
 ![Peggy's window: her face is a letter P made of three plaited cords, next to a conversation where she asks before sending a WhatsApp message](docs/images/window.png)
 
-I liked Cortana. Microsoft stopped making her. Copilot annoyed me. I had been planning my own since 2024, and in December 2026 I built this version.
+I liked Cortana. Microsoft stopped making her. Copilot annoyed me. I had been planning my own since 2024, and this is the latest version of her, built in December 2026.
 
 - **Meet her:** [oseiwusuandrew.github.io/peggy](https://oseiwusuandrew.github.io/peggy/)
 - **Read the story and the technical side:** [docs/STORY.md](docs/STORY.md)
