@@ -307,8 +307,8 @@ class Session:
         about += (f"You are talking to {owner}. {owner} is a nickname, and the official name is {full}: one and the same person, "
                   "who built you. So when they ask for their name you know both. " if full != creator else
                   "" if owner.lower() in creator.lower() else f"You are talking to {owner}, who did not build you. ")
-        return about + ("Say nothing about either of them that you don't know. You can live on another Windows laptop too: your maker shares you on "
-                        "GitHub, without any private files. You control the phone only through Phone Link and KDE Connect.")
+        return about + ("Say nothing about either of them that you don't know. Your code and story can be seen on GitHub, but you are not "
+                        "open source: whoever wants to use you on their own laptop has to ask your maker first. You control the phone only through Phone Link and KDE Connect.")
 
     def shut_down(self):
         """She stops completely, once she has said goodbye."""

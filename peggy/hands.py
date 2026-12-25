@@ -31,6 +31,28 @@ KEYS = {"enter": "{Enter}", "escape": "{Esc}", "esc": "{Esc}", "tab": "{Tab}", "
         "back": "{Alt}{Left}", "refresh": "{F5}", "full screen": "{F11}"}
 
 
+def program(w):
+    """The program a window belongs to, such as "telegram". Some windows only show the name of a chat."""
+    import ctypes
+
+    try:
+        kernel = ctypes.windll.kernel32
+        kernel.OpenProcess.restype = ctypes.c_void_p
+        handle = ctypes.c_void_p(kernel.OpenProcess(0x1000, False, w.ProcessId))
+        if not handle:
+            return ""
+        path, size = ctypes.create_unicode_buffer(600), ctypes.c_uint32(600)
+        kernel.QueryFullProcessImageNameW(handle, 0, path, ctypes.byref(size))
+        kernel.CloseHandle(handle)
+        return path.value.replace("\\", "/").rsplit("/", 1)[-1].lower().removesuffix(".exe")
+    except (AttributeError, OSError):
+        return ""
+
+
+def named(w, want):
+    return want in w.Name.lower() or len(want) > 3 and want in program(w)
+
+
 class Hands:
     def __init__(self):
         self.seen = []
@@ -71,7 +93,7 @@ class Hands:
             if not open_now:
                 return "No windows are open."
             want = name.lower().strip()
-            self.window = next((w for w in open_now if want and want in w.Name.lower()), open_now[0])
+            self.window = next((w for w in open_now if want and named(w, want)), open_now[0])
             self.seen = []
             lines, stop = [], time.monotonic() + seconds
             for control, _ in auto.WalkControl(self.window, maxDepth=22):
@@ -99,7 +121,7 @@ class Hands:
         want = name.lower().strip()
         with auto.UIAutomationInitializerInThread():
             open_now = self.windows(auto)
-            window = next((w for w in open_now if want and want in w.Name.lower()),
+            window = next((w for w in open_now if want and named(w, want)),
                           None if want else (open_now or [None])[0])
             if window is None:
                 return None, ""
@@ -201,7 +223,7 @@ class Hands:
         want = name.lower().strip()
         with auto.UIAutomationInitializerInThread():
             for w in self.windows(auto):
-                if want in ("", "front", "this", "it", "current", "this window") or want in w.Name.lower():
+                if want in ("", "front", "this", "it", "current", "this window") or named(w, want):
                     ctypes.windll.user32.ShowWindow(w.NativeWindowHandle, {"min": 6, "max": 3}.get(how, 9))
                     return w.Name
         return None
@@ -234,7 +256,7 @@ class Hands:
         want = name.lower()
         with auto.UIAutomationInitializerInThread():
             for w in self.windows(auto):
-                if want in w.Name.lower():
+                if named(w, want):
                     self._front(w)
                     return w.Name
         return None
@@ -245,7 +267,7 @@ class Hands:
         want = name.lower()
         with auto.UIAutomationInitializerInThread():
             for w in self.windows(auto):
-                if want in w.Name.lower():
+                if named(w, want):
                     pattern = w.GetWindowPattern() if hasattr(w, "GetWindowPattern") else None
                     if pattern:
                         title = w.Name

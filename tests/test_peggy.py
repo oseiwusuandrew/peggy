@@ -1617,3 +1617,10 @@ def test_only_one_way_to_be_called(rig):
     a.remember("My supervisor is Mensah")
     a.remember("The user wants to be called Omega")
     assert a.facts() == ["My supervisor is Mensah", "The user wants to be called Omega"]
+
+
+def test_finds_a_window_by_its_program(monkeypatch):
+    from peggy import hands
+    w = type("W", (), {"Name": "Kofi (2)"})()
+    monkeypatch.setattr(hands, "program", lambda w: "telegram")
+    assert hands.named(w, "telegram") and hands.named(w, "kofi") and not hands.named(w, "word")
