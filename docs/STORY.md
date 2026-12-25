@@ -29,7 +29,7 @@ The machine set the limits: a Dell Latitude 7440, 16 GB of memory, no graphics c
 ## The shape of her
 
 ```mermaid
-flowchart LR
+flowchart TD
     mic([Microphone]) --> cut[Cut into sentences]
     cut --> name{Was she called?}
     name -- no --> drop[Forget it]
@@ -58,7 +58,7 @@ Sound arrives in 30 millisecond blocks. A small segmenter follows the noise in t
 
 **What did I say?** Most speech models stumble on a Ghanaian accent. I tried several, and NVIDIA's Parakeet TDT 0.6B understood me best. On my laptop it usually writes a sentence down in under four tenths of a second, without the internet.
 
-**How sure is she?** This was the most useful thing I learned all day. Parakeet gives a probability for every piece of a word. I tested 180 clips with noise mixed in, from clean to terrible, and turned those into one number per sentence:
+**How sure is she?** This was the most useful thing I learned all day. Parakeet gives a probability for every piece of a word. We tested 180 clips of computer voices with noise mixed in, from clean to terrible, and turned those into one number per sentence:
 
 | | Typical certainty |
 |---|---|
